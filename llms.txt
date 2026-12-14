@@ -1,0 +1,10 @@
+# Hormuz-Krise: Was zählt für Ihren Haushalt?
+
+> Persönlicher Vorsorge-Check zur Hormuz-Krise für private Haushalte in Deutschland. Fünf kurze Fragen (Heizung, Fahrzeug, Medikamente, Haushalt, Beruf) ergeben Handlungsempfehlungen für die eigene Situation, geordnet nach Dringlichkeit. Die Lage wird regelmäßig aktualisiert; der Stand steht auf der Seite. Es werden keine Daten gespeichert.
+
+Die Seite ist eine einzelne Seite in deutscher Sprache. Der Check filtert aus vielen Quellen (IEA, EZB, Bloomberg und unabhängige Analysten) die Empfehlungen, die für die jeweilige Situation zählen. Er berücksichtigt Zusammenhänge wie AdBlue-Engpässe, Medikamenten-Lieferketten, Kerosinmangel und den eigenen Gasvertrag, für Pendler, Mieter mit Gasheizung oder Selbstständige.
+
+## Die Seite
+
+- [Hormuz-Krise: Was zählt für Ihren Haushalt?](https://krise-ki-prompt.vercel.app/): der Vorsorge-Check mit fünf Fragen und dem persönlichen Aktionsplan
+- [Der Check als eigenständiges Widget](https://krise-ki-prompt.vercel.app/prio-widget.html): dieselben Fragen und dasselbe Lagebriefing ohne Seitenrahmen

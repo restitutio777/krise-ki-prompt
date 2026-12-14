@@ -7,7 +7,7 @@
     <!-- Primary Meta Tags -->
     <title>Hormuz-Krise 2026 — Was betrifft Sie persönlich? Vorsorge-Check</title>
     <meta name="title" content="Hormuz-Krise 2026 — Was betrifft Sie persönlich? Vorsorge-Check" />
-    <meta name="description" content="Diesel, Heizung, Lebensmittel, Medikamente, Arbeitsplatz — die Hormuz-Blockade trifft jeden anders. Wählen Sie Ihre Situation → personalisierter Aktionsplan mit konkreten Handlungsempfehlungen." />
+    <meta name="description" content="Sie müssen nicht jede Nachricht verfolgen. 5 kurze Fragen filtern die Hormuz-Krise auf die Handlungsempfehlungen, die für Ihre Situation zählen." />
     <meta name="keywords" content="Hormuz Krise, Vorsorge Check, Krisenvorsorge, Energiekrise, Diesel Preis, Lieferketten, persönlicher Aktionsplan, Handlungsempfehlungen" />
     <meta name="author" content="Hormuz Briefing" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
@@ -19,15 +19,21 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://krise-ki-prompt.vercel.app/" />
     <meta property="og:title" content="Hormuz-Krise 2026 — Was betrifft Sie persönlich?" />
-    <meta property="og:description" content="Diesel, Heizung, Lebensmittel, Medikamente, Arbeitsplatz — die Hormuz-Blockade trifft jeden anders. Personalisierter Aktionsplan mit konkreten Handlungsempfehlungen." />
+    <meta property="og:description" content="Sie müssen nicht jede Nachricht verfolgen. 5 kurze Fragen filtern die Hormuz-Krise auf die Handlungsempfehlungen, die für Ihre Situation zählen." />
     <meta property="og:site_name" content="Hormuz Briefing" />
     <meta property="og:locale" content="de_DE" />
+    <meta property="og:image" content="https://krise-ki-prompt.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Hormuz-Krise: Was zählt für Ihren Haushalt? Hormuz Briefing, Vorsorge-Check" />
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://krise-ki-prompt.vercel.app/" />
     <meta name="twitter:title" content="Hormuz-Krise 2026 — Was betrifft Sie persönlich?" />
-    <meta name="twitter:description" content="Diesel, Heizung, Lebensmittel, Medikamente, Arbeitsplatz — die Hormuz-Blockade trifft jeden anders. Personalisierter Vorsorge-Check." />
+    <meta name="twitter:image" content="https://krise-ki-prompt.vercel.app/og-image.png" />
+    <meta name="twitter:image:alt" content="Hormuz-Krise: Was zählt für Ihren Haushalt? Hormuz Briefing, Vorsorge-Check" />
+    <meta name="twitter:description" content="Sie müssen nicht jede Nachricht verfolgen. 5 kurze Fragen filtern die Hormuz-Krise auf die Handlungsempfehlungen, die für Ihre Situation zählen." />
 
     <!-- Additional -->
     <meta name="geo.region" content="DE" />
@@ -45,7 +51,8 @@
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "Hormuz-Krise 2026 — Was betrifft Sie persönlich?",
-      "description": "Diesel, Heizung, Lebensmittel, Medikamente, Arbeitsplatz — die Hormuz-Blockade trifft jeden anders. Personalisierter Vorsorge-Check mit konkreten Handlungsempfehlungen.",
+      "description": "Sie müssen nicht jede Nachricht verfolgen. 5 kurze Fragen filtern die Hormuz-Krise auf die Handlungsempfehlungen, die für Ihre Situation zählen.",
+      "dateModified": "2026-12-15",
       "url": "https://krise-ki-prompt.vercel.app/",
       "inLanguage": "de",
       "applicationCategory": "UtilitiesApplication",
@@ -68,10 +75,30 @@
         margin: 0 auto;
         padding: 2rem 1rem;
       }
+      .static-intro {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 0 1rem;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .static-intro-inner {
+        border-top: 2px solid #1D9E75;
+        padding-top: 1.25rem;
+      }
+      .static-intro h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 .4rem; }
+      .static-intro p { font-size: .9rem; opacity: .65; margin: 0 0 .6rem; line-height: 1.5; }
     </style>
   </head>
   <body>
-    <div class="widget-wrap" id="widget-root"></div>
+    <div class="widget-wrap" id="widget-root">
+      <div class="static-intro">
+        <div class="static-intro-inner">
+          <h1>Hormuz-Krise: Was zählt für Ihren Haushalt?</h1>
+          <p>Sie müssen nicht jede Nachricht verfolgen. 5 kurze Fragen → dieser Check filtert aus hunderten Quellen (IEA, EZB, Bloomberg + unabhängige Analysten) die Handlungsempfehlungen, die für Ihre Situation zählen. Keine Daten werden gespeichert.</p>
+          <p>Was kommt auf Sie persönlich zu? Dieser Check berücksichtigt Zusammenhänge, an die Sie allein nicht denken: von AdBlue-Engpässen bis zu Medikamenten-Lieferketten, von Kerosinmangel bis zu Ihrem Gasvertrag. Egal ob Pendler, Mieter mit Gasheizung oder Selbstständige.</p>
+        </div>
+      </div>
+    </div>
     <script>
       fetch('/prio-widget.html')
         .then(function(r) { return r.text(); })

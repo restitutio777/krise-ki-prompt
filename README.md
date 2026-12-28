@@ -1,69 +1,28 @@
-# Hormuz Briefing — Prio-Finder Integration
+# krise-ki-prompt: Vorsorge-Check
 
-## Dateien
+Statische Seite ohne Build. Live: https://krise-ki-prompt.vercel.app (Vercel deployt bei Push auf `main`).
 
 | Datei | Zweck |
 |---|---|
-| `api/claude.js` | Vercel Serverless Function — leitet Anfragen sicher an Anthropic weiter |
-| `prio-widget.html` | Der fertige Widget-Code zum Einbetten in die bestehende Seite |
-| `vercel.json` | Vercel-Konfiguration (Timeout 30s) |
+| `index.html` | Seite mit Lage, Terminen, Quellen. Lädt den Check per `fetch` aus `prio-widget.html`. |
+| `prio-widget.html` | Der Check. Funktioniert auch als einzelne Seite. Enthält Fragen, Regeln und das Lagebriefing für den KI-Text. |
+| `fonts/` | Schibsted Grotesk und Source Serif 4, selbst gehostet, OFL. |
+| `scripts/og-image.html` | Vorlage für `og-image.png` (1200 × 630, mit einem Browser abfotografieren). |
+| `api/claude.js` | Früherer KI-Endpunkt. Wird von der Seite seit 29.12.2026 nicht mehr aufgerufen. |
 
----
+## Wie der Check arbeitet
 
-## Schritt 1 — API-Key als Umgebungsvariable setzen
+Die Empfehlungen entstehen im Browser aus den Listen `SCHRITTE` und `BEISEITE` in `prio-widget.html`.
+Kein API-Schlüssel, keine Kosten, Antworten verlassen die Seite nicht. Vorher rief der Check `/api/claude`
+auf und endete ohne `ANTHROPIC_API_KEY` immer in einer Fehlermeldung.
 
-Im Vercel Dashboard:
-**Settings → Environment Variables → Add**
+Karten haben eine Frist und können mit `bis` und `ab` (ISO-Datum) von selbst verschwinden oder erscheinen.
+Beispiel: "Noch einmal volltanken" nur bis 31. Dezember.
 
-```
-Name:   ANTHROPIC_API_KEY
-Value:  sk-ant-...
-Scope:  Production, Preview
-```
+## Bei einem Update
 
-→ Danach **Redeploy** auslösen.
-
----
-
-## Schritt 2 — Serverless Function einfügen
-
-`api/claude.js` in das Root-Verzeichnis Ihres Repos kopieren.
-
-Der Endpunkt ist dann automatisch unter `/api/claude` erreichbar.
-
----
-
-## Schritt 3 — Widget in die bestehende Seite einbetten
-
-Den Inhalt von `prio-widget.html` an der gewünschten Stelle in Ihrer Seite einfügen — z.B. nach dem Zeitachsen-Abschnitt:
-
-```html
-<!-- Bestehender Inhalt ... -->
-<section id="timeline">...</section>
-
-<!-- Widget hier einfügen: -->
-<!-- Inhalt von prio-widget.html -->
-<section id="prio-finder" style="margin: 4rem 0;">
-  ...
-</section>
-
-<!-- Weiterer Inhalt ... -->
-```
-
-Mit einem Anker-Link können Sie direkt auf den Finder verlinken:
-```html
-<a href="#prio-finder">Meine persönlichen Prioritäten →</a>
-```
-
----
-
-## Kosten
-
-- Claude Sonnet: ca. ~0,003 $ pro Aufruf (Input ~500 Token + Output ~300 Token)
-- Bei 1.000 Aufrufen/Tag ≈ 3 $/Tag
-
----
-
-## Optional — Rate Limiting
-
-Um Missbrauch zu verhindern, kann in `api/claude.js` ein einfaches IP-basiertes Rate Limit ergänzt werden. Alternativ: Vercel's eingebaute Edge-Middleware nutzen.
+1. `prio-widget.html`: Stand (`data-stand`, Zeile unter der Überschrift, E-Mail-Text), `SCHRITTE`, `BEISEITE`,
+   Lagebriefing (`#pf-briefing`, gleicher Text wie `KRISEN_KONTEXT` in prepperapp-gleichgesinnte) und `#pf-horizonte`.
+2. `index.html`: Stand, Werte, Termine, `dateModified`.
+3. `llms.txt`, `sitemap.xml`.
+4. Lokal prüfen: `python3 -m http.server` im Ordner, Check einmal durchklicken.

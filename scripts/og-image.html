@@ -3,26 +3,23 @@
 <head>
 <meta charset="UTF-8" />
 <style>
-  html, body { margin: 0; padding: 0; }
-  body {
-    width: 1200px; height: 630px; box-sizing: border-box;
-    background: #FAF8F4; color: #1a1a1a;
-    font-family: system-ui, -apple-system, sans-serif;
-    padding: 80px 90px;
-    display: flex; flex-direction: column; justify-content: center;
-    border-left: 16px solid #1D9E75;
-    -webkit-font-smoothing: antialiased;
-  }
-  .kicker { font-size: 26px; letter-spacing: .08em; text-transform: uppercase; color: #0F6E56; font-weight: 600; margin: 0 0 28px; }
-  h1 { font-size: 78px; line-height: 1.1; font-weight: 700; margin: 0 0 36px; max-width: 980px; }
-  p { font-size: 34px; line-height: 1.4; margin: 0; max-width: 900px; color: #444; }
-  .url { position: absolute; left: 106px; bottom: 50px; font-size: 24px; color: #085041; }
+  @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 900; src: url('../fonts/schibsted-grotesk-latin-wght-normal.woff2') format('woff2'); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { background: oklch(98.6% 0.004 95); font-family: 'Schibsted Grotesk', system-ui, sans-serif; position: relative; padding: 78px 90px; }
+  .kicker { font-size: 27px; font-weight: 700; color: oklch(47% 0.09 197); margin-bottom: 34px; }
+  h1 { font-weight: 600; font-size: 84px; line-height: 1.06; letter-spacing: -0.03em; color: oklch(34% 0.08 258); margin-bottom: 34px; text-wrap: balance; }
+  p { font-size: 33px; line-height: 1.4; color: oklch(41% 0.028 255); max-width: 960px; }
+  .foot { position: absolute; left: 90px; right: 90px; bottom: 56px; display: flex; align-items: center; gap: 18px; font-size: 24px; font-weight: 600; color: oklch(41% 0.028 255); }
+  .foot i { flex: 1; border-top: 4px dashed oklch(62% 0.08 235); }
+  .foot b { width: 24px; height: 24px; border-radius: 50%; background: oklch(56% 0.11 194); box-shadow: 0 0 0 5px oklch(98.6% 0.004 95), 0 0 0 8px oklch(56% 0.11 194); }
+  .foot u { width: 260px; border-top: 5px solid oklch(34% 0.08 258); text-decoration: none; }
 </style>
 </head>
 <body>
-  <div class="kicker">Hormuz Briefing</div>
-  <h1>Hormuz-Krise: Was zählt für Ihren Haushalt?</h1>
-  <p>Sie müssen nicht jede Nachricht verfolgen. 5 kurze Fragen, dann die Handlungsempfehlungen für Ihre Situation.</p>
-  <div class="url">krise-ki-prompt.vercel.app</div>
+  <div class="kicker">Vorsorge-Check</div>
+  <h1>Kuba, Golf, Energiepreise: Was zählt für Ihren Haushalt?</h1>
+  <p>Fünf Fragen, danach Ihre nächsten Schritte mit Fristen.</p>
+  <div class="foot"><u></u><b></b><i></i><span>krise-ki-prompt.vercel.app</span></div>
 </body>
 </html>

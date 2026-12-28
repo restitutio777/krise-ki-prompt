@@ -1,605 +1,426 @@
+<!doctype html>
+<html lang="de">
 <!--
-  ╔══════════════════════════════════════════════════════════════╗
-  ║  Hormuz Briefing — Personalisierter Prio-Finder              ║
-  ║  Einbinden: diesen Block an beliebiger Stelle in der Seite   ║
-  ║  API-Proxy: /api/claude (Vercel Serverless Function)         ║
-  ╚══════════════════════════════════════════════════════════════╝
--->
-<section id="prio-finder" style="margin: 4rem 0; scroll-margin-top: 80px;">
+  Vorsorge-Check, Stand 29. Dezember 2026.
+  Eigenständige Seite UND Baustein: index.html lädt diese Datei und übernimmt nur <section id="prio-finder">.
+  Die Empfehlungen entstehen im Browser aus den Regeln in SCHRITTE und BEISEITE (weiter unten).
+  Es wird keine KI und kein Server aufgerufen, Antworten verlassen die Seite nicht.
 
+  Bei jedem Update anpassen:
+    1. Stand (Kommentar oben, data-stand, Zeile unter der Überschrift)
+    2. SCHRITTE: Texte, Fristen, "bis"/"ab" (steuert, wann eine Karte verschwindet oder erscheint)
+    3. Lagebriefing im <script id="pf-briefing">, gleicher Text wie KRISEN_KONTEXT in prepperapp-gleichgesinnte
+-->
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vorsorge-Check: Was zählt jetzt für Ihren Haushalt?</title>
+<link rel="canonical" href="https://krise-ki-prompt.vercel.app/" />
+<link rel="stylesheet" href="/fonts/fonts.css" />
+</head>
+<body style="margin:0;background:#fbfaf7">
+<section id="prio-finder" data-stand="2026-12-29" aria-labelledby="pf-titel">
 <style>
 #prio-finder {
-  --pf-green: #1D9E75;
-  --pf-green-dark: #0F6E56;
-  --pf-green-light: #E1F5EE;
-  --pf-green-text: #085041;
-  --pf-red-bg: #FCEBEB;
-  --pf-red-text: #A32D2D;
-  --pf-amber-bg: #FAEEDA;
-  --pf-amber-text: #854F0B;
-  --pf-border: rgba(0,0,0,0.12);
-  --pf-radius: 10px;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.pf-wrap {
-  max-width: 640px;
+  --pf-card: oklch(99.7% 0.002 95);
+  --pf-head: oklch(34% 0.08 258);
+  --pf-ink: oklch(28% 0.03 258);
+  --pf-ink-2: oklch(41% 0.028 255);
+  --pf-line: oklch(89% 0.012 240);
+  --pf-line-2: oklch(78% 0.03 248);
+  --pf-accent: oklch(47% 0.09 197);
+  --pf-accent-dark: oklch(40% 0.08 200);
+  --pf-soft: oklch(95.6% 0.026 190);
+  --pf-warm: oklch(44% 0.09 62);
+  --pf-warm-soft: oklch(95.5% 0.035 80);
+  max-width: 46rem;
   margin: 0 auto;
-  padding: 0 1rem;
+  box-sizing: border-box;
+  font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--pf-ink);
 }
-
-.pf-header {
-  margin-bottom: 2rem;
-  border-top: 2px solid var(--pf-green);
-  padding-top: 1.25rem;
-}
-
-.pf-header h2 {
-  font-size: 1.35rem;
-  font-weight: 600;
-  margin: 0 0 .4rem;
-  color: inherit;
-}
-
-.pf-header p {
-  font-size: .9rem;
-  opacity: .65;
-  margin: 0;
-  line-height: 1.5;
-}
-
-.pf-progress {
-  height: 3px;
-  background: var(--pf-border);
-  border-radius: 99px;
-  margin-bottom: 2rem;
-  overflow: hidden;
-}
-
-.pf-progress-fill {
-  height: 100%;
-  background: var(--pf-green);
-  border-radius: 99px;
-  transition: width .35s ease;
-  width: 0%;
-}
-
-.pf-step { display: none; }
-.pf-step.pf-active { display: block; }
-
-.pf-step-label {
-  font-size: .75rem;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  opacity: .45;
-  margin-bottom: .6rem;
-  font-weight: 500;
-}
-
-.pf-step h3 {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin: 0 0 .35rem;
-}
-
-.pf-step .pf-sub {
-  font-size: .875rem;
-  opacity: .6;
-  margin: 0 0 1.25rem;
-  line-height: 1.5;
-}
-
-.pf-options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 1.5rem;
-}
-
-.pf-opt {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius);
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
-  user-select: none;
-  background: transparent;
-}
-
-.pf-opt:hover {
-  border-color: var(--pf-green);
-}
-
-.pf-opt.pf-selected {
-  border-color: var(--pf-green);
-  background: var(--pf-green-light);
-  color: var(--pf-green-text);
-}
-
-.pf-opt input {
-  accent-color: var(--pf-green);
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  margin: 0;
-}
-
-.pf-opt-label {
-  font-size: .9rem;
-  line-height: 1.4;
-}
-
-.pf-nav {
-  display: flex;
-  gap: 10px;
-}
-
-.pf-btn {
-  padding: 9px 20px;
-  border-radius: var(--pf-radius);
-  border: 1px solid var(--pf-border);
-  background: transparent;
-  cursor: pointer;
-  font-size: .875rem;
-  font-family: inherit;
-  transition: background .15s, opacity .15s;
-  color: inherit;
-}
-
-.pf-btn:hover { background: rgba(0,0,0,.05); }
-.pf-btn:disabled { opacity: .4; cursor: not-allowed; }
-
-.pf-btn-primary {
-  background: var(--pf-green);
-  color: #fff;
-  border-color: var(--pf-green);
-  font-weight: 500;
-}
-
-.pf-btn-primary:hover { background: var(--pf-green-dark); border-color: var(--pf-green-dark); }
-
-/* Loading */
-.pf-loading {
-  display: none;
-  text-align: center;
-  padding: 3rem 0;
-}
-
-.pf-spinner {
-  width: 32px;
-  height: 32px;
-  border: 2.5px solid var(--pf-border);
-  border-top-color: var(--pf-green);
-  border-radius: 50%;
-  animation: pf-spin .75s linear infinite;
-  margin: 0 auto 1rem;
-}
-
-@keyframes pf-spin { to { transform: rotate(360deg); } }
-
-.pf-loading p {
-  font-size: .875rem;
-  opacity: .55;
-}
-
-/* Results */
-.pf-results { display: none; }
-
-.pf-results-intro {
-  font-size: .875rem;
-  opacity: .55;
-  margin-bottom: 1.25rem;
-  line-height: 1.5;
-}
-
-.pf-card {
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius);
-  padding: 1rem 1.125rem;
-  margin-bottom: .75rem;
-  transition: border-color .15s;
-}
-
-.pf-card:hover { border-color: rgba(0,0,0,.22); }
-
-.pf-card-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: .5rem;
-}
-
-.pf-badge {
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  padding: 3px 9px;
-  border-radius: 99px;
-  flex-shrink: 0;
-}
-
-.pf-badge-sofort { background: var(--pf-red-bg); color: var(--pf-red-text); }
-.pf-badge-woche  { background: var(--pf-amber-bg); color: var(--pf-amber-text); }
-.pf-badge-monat  { background: var(--pf-green-light); color: var(--pf-green-text); }
-
-.pf-card-title {
-  font-size: .95rem;
-  font-weight: 600;
-}
-
-.pf-card-body {
-  font-size: .875rem;
-  opacity: .7;
-  line-height: 1.65;
-}
-
-.pf-restart {
-  background: none;
-  border: none;
-  font-size: .8rem;
-  opacity: .45;
-  cursor: pointer;
-  text-decoration: underline;
-  margin-top: 1.5rem;
-  font-family: inherit;
-  color: inherit;
-  padding: 0;
-  display: block;
-}
-
-.pf-restart:hover { opacity: .7; }
-
-.pf-export {
-  display: flex;
-  gap: 8px;
-  margin-top: 1.25rem;
-  flex-wrap: wrap;
-}
-
-.pf-export-btn {
-  background: var(--pf-green-light);
-  color: var(--pf-green-text);
-  border: 1px solid rgba(29,158,117,0.3);
-  border-radius: var(--pf-radius);
-  padding: 9px 16px;
-  font-size: .8rem;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-  transition: background .15s, color .15s;
-  text-decoration: none;
-  display: inline-block;
-}
-
-.pf-export-btn:hover {
-  background: var(--pf-green);
-  color: #fff;
-}
-
+#prio-finder *, #prio-finder *::before { box-sizing: border-box; }
+#prio-finder [hidden] { display: none !important; }
+#prio-finder h2, #prio-finder h3, #prio-finder h4 { color: var(--pf-head); letter-spacing: -0.015em; line-height: 1.2; margin: 0; text-wrap: balance; }
+#prio-finder h2:focus, #prio-finder h3:focus, #prio-finder legend:focus { outline: none; }
+:where(#prio-finder) p { margin: 0; }
+#prio-finder a { color: var(--pf-accent); text-underline-offset: 3px; }
+#prio-finder :focus-visible { outline: 3px solid oklch(56% 0.11 194); outline-offset: 2px; }
+.pf-box { background: var(--pf-card); border: 1px solid var(--pf-line); border-radius: 14px; padding: 1.5rem; }
+.pf-kopf h2 { font-size: 1.5rem; font-weight: 600; }
+.pf-kopf p { color: var(--pf-ink-2); margin-top: .35rem; }
+.pf-prog { height: 6px; border-radius: 3px; background: var(--pf-line); margin: 1.25rem 0 1.5rem; overflow: hidden; }
+.pf-prog i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--pf-accent); transition: width .25s ease; }
+.pf-schritt { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pf-schritt legend { padding: 0; font-size: 1.2rem; font-weight: 600; line-height: 1.3; color: var(--pf-head); }
+.pf-schritt legend small { display: block; font-size: .9rem; font-weight: 700; color: var(--pf-accent); margin-bottom: .25rem; }
+.pf-hinweis { color: var(--pf-ink-2); font-size: 1rem; margin: .35rem 0 1rem; }
+.pf-opts { display: grid; gap: .5rem; margin-top: 1rem; }
+.pf-opt { display: flex; align-items: center; gap: .75rem; padding: .8rem 1rem; border: 1px solid var(--pf-line-2); border-radius: 10px; cursor: pointer; background: #fff; transition: border-color .15s, background-color .15s; }
+.pf-opt:hover { border-color: var(--pf-accent); }
+.pf-opt:has(input:checked) { border-color: var(--pf-accent); background: var(--pf-soft); font-weight: 600; }
+.pf-opt input { width: 1.15rem; height: 1.15rem; margin: 0; flex: none; accent-color: var(--pf-accent); }
+.pf-nav { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
+.pf-btn { font: inherit; font-weight: 600; padding: .75rem 1.25rem; border-radius: 999px; border: 1px solid var(--pf-line-2); background: #fff; color: var(--pf-head); cursor: pointer; text-decoration: none; display: inline-block; transition: background-color .15s, border-color .15s; }
+.pf-btn:hover { border-color: var(--pf-accent); }
+#prio-finder .pf-btn { color: var(--pf-head); }
+#prio-finder .pf-btn-1 { background: var(--pf-accent); border-color: var(--pf-accent); color: #fff; }
+#prio-finder .pf-btn-1:hover { background: var(--pf-accent-dark); }
+#prio-finder .pf-btn[disabled] { background: var(--pf-line); border-color: var(--pf-line); color: var(--pf-ink-2); cursor: not-allowed; }
+.pf-profil { color: var(--pf-ink-2); margin: .5rem 0 1.25rem; }
+.pf-liste { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--pf-head); }
+.pf-karte { padding: 1.1rem 0; border-bottom: 1px solid var(--pf-line); break-inside: avoid; }
+.pf-frist { display: inline-block; font-size: .9rem; font-weight: 700; padding: .15rem .6rem; border-radius: 999px; background: var(--pf-soft); color: var(--pf-accent-dark); margin-bottom: .45rem; }
+.pf-frist-eilig { background: var(--pf-warm-soft); color: var(--pf-warm); }
+.pf-karte h4 { font-size: 1.15rem; font-weight: 600; margin-bottom: .3rem; }
+.pf-karte h4 + p { margin-top: .1rem; }
+.pf-karte p { color: var(--pf-ink-2); }
+.pf-karte .pf-quelle { font-size: .9rem; margin-top: .4rem; }
+.pf-mehr summary { cursor: pointer; font-weight: 600; color: var(--pf-accent); padding: 1rem 0; }
+.pf-mehr .pf-liste { border-top: 1px solid var(--pf-line); }
+.pf-weg, .pf-ki { margin-top: 1.75rem; padding: 1.25rem; border-radius: 12px; background: var(--pf-soft); }
+.pf-weg { background: none; border: 1px solid var(--pf-line); }
+.pf-weg h3, .pf-ki h3 { font-size: 1.15rem; font-weight: 600; }
+.pf-weg ul { margin: .6rem 0 0; padding-left: 1.1rem; color: var(--pf-ink-2); }
+.pf-weg li + li { margin-top: .4rem; }
+.pf-ki p { color: var(--pf-ink-2); margin: .4rem 0 1rem; }
+.pf-ki .pf-klein { font-size: .9rem; margin: .8rem 0 0; }
+.pf-export { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+.pf-export .pf-btn { padding: .6rem 1.05rem; font-size: 1rem; }
+@media (max-width: 480px) { .pf-box { padding: 1.15rem; } .pf-nav .pf-btn { flex: 1; text-align: center; padding-inline: .75rem; } }
+@media (prefers-reduced-motion: reduce) { #prio-finder * { transition: none !important; } }
 @media print {
-  #prio-finder .pf-step,
-  #prio-finder .pf-progress,
-  #prio-finder .pf-export,
-  #prio-finder .pf-restart,
-  #prio-finder .pf-error,
-  #prio-finder .pf-header { display: none !important; }
-  #prio-finder .pf-results { display: block !important; }
-  #prio-finder .pf-card { break-inside: avoid; }
-}
-
-.pf-error {
-  display: none;
-  background: var(--pf-red-bg);
-  border: 1px solid #F09595;
-  border-radius: var(--pf-radius);
-  padding: 12px 14px;
-  font-size: .875rem;
-  color: var(--pf-red-text);
-  margin-top: 1rem;
+  .pf-export, .pf-ki, .pf-prog { display: none !important; }
+  .pf-box { border: 0; padding: 0; }
 }
 </style>
 
-<div class="pf-wrap">
-  <div class="pf-header">
-    <h2>Hormuz-Krise: Was zählt für Ihren Haushalt?</h2>
-    <p>Sie müssen nicht jede Nachricht verfolgen. 5 kurze Fragen → dieser Check filtert aus hunderten Quellen (IEA, EZB, Bloomberg + unabhängige Analysten) die Handlungsempfehlungen, die für Ihre Situation zählen. Stand&nbsp;15.&nbsp;Dezember&nbsp;2026. Keine Daten werden gespeichert.</p>
+<div class="pf-box">
+  <div class="pf-kopf" id="pf-kopf">
+    <h2 id="pf-titel">Fünf Fragen, Ihre nächsten Schritte</h2>
+    <p>Stand 29.&nbsp;Dezember&nbsp;2026. Dauert eine Minute. Ihre Antworten bleiben in diesem Browser.</p>
   </div>
+  <div class="pf-prog" id="pf-prog" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"><i></i></div>
 
-  <div class="pf-progress"><div class="pf-progress-fill" id="pf-prog"></div></div>
+  <form id="pf-form"></form>
 
-  <!-- Schritt 0: Intro -->
-  <div class="pf-step pf-active" id="pf-s0">
-    <h3>Was kommt auf Sie persönlich zu?</h3>
-    <p class="pf-sub">Dieser Check berücksichtigt Zusammenhänge, an die Sie allein nicht denken — von AdBlue-Engpässen bis zu Medikamenten-Lieferketten, von Kerosinmangel bis zu Ihrem Gasvertrag. Egal ob Pendler, Mieter mit Gasheizung oder Selbstständige.</p>
-    <div class="pf-nav">
-      <button class="pf-btn pf-btn-primary" onclick="pfGoTo(1)">Jetzt starten →</button>
+  <div id="pf-ergebnis" hidden>
+    <h2 id="pf-erg-titel" tabindex="-1">Das steht für Sie an</h2>
+    <p class="pf-profil" id="pf-profil"></p>
+    <ol class="pf-liste" id="pf-liste"></ol>
+    <details class="pf-mehr" id="pf-mehr"><summary></summary><ol class="pf-liste" id="pf-liste2"></ol></details>
+    <div class="pf-weg" id="pf-weg"><h3>Das können Sie vorerst beiseitelassen</h3><ul></ul></div>
+    <div class="pf-export">
+      <button type="button" class="pf-btn" id="pf-kopie">Schritte kopieren</button>
+      <button type="button" class="pf-btn" id="pf-druck">Drucken oder als PDF sichern</button>
+      <a class="pf-btn" id="pf-mail" href="#">Per E-Mail senden</a>
+      <button type="button" class="pf-btn" id="pf-neu">Neu starten</button>
     </div>
-  </div>
-
-  <!-- Schritt 1: Heizung -->
-  <div class="pf-step" id="pf-s1">
-    <div class="pf-step-label">Frage 1 von 5</div>
-    <h3>Wie heizen Sie?</h3>
-    <p class="pf-sub">Hauptenergieträger Ihrer Wohnung oder Ihres Hauses.</p>
-    <div class="pf-options" id="pf-q1">
-      <label class="pf-opt"><input type="radio" name="pfq1" value="Heizöl"><span class="pf-opt-label">Heizöl</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq1" value="Erdgas"><span class="pf-opt-label">Erdgas (Anschluss)</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq1" value="Fernwärme"><span class="pf-opt-label">Fernwärme</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq1" value="Wärmepumpe / Strom"><span class="pf-opt-label">Wärmepumpe / Strom</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq1" value="Holz / Pellets"><span class="pf-opt-label">Holz / Pellets</span></label>
-    </div>
-    <div class="pf-nav">
-      <button class="pf-btn" onclick="pfGoTo(0)">Zurück</button>
-      <button class="pf-btn pf-btn-primary" id="pf-n1" onclick="pfGoTo(2)" disabled>Weiter →</button>
+    <div class="pf-ki">
+      <h3>Genauer nachfragen mit einer KI</h3>
+      <p>Kopieren Sie Ihr Profil zusammen mit der aktuellen Lage und fügen Sie beides in <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer">ChatGPT</a>, <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a> oder <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer">Gemini</a> ein. Danach können Sie Rückfragen stellen.</p>
+      <button type="button" class="pf-btn pf-btn-1" id="pf-prompt">Text für die KI kopieren</button>
+      <p class="pf-klein">Eine KI kann sich irren. Prüfen Sie wichtige Zahlen nach. Was Sie dort einfügen, verarbeitet der jeweilige Anbieter.</p>
     </div>
   </div>
-
-  <!-- Schritt 2: Fahrzeug -->
-  <div class="pf-step" id="pf-s2">
-    <div class="pf-step-label">Frage 2 von 5</div>
-    <h3>Welches Fahrzeug nutzen Sie?</h3>
-    <p class="pf-sub">Mehrfachauswahl möglich.</p>
-    <div class="pf-options" id="pf-q2">
-      <label class="pf-opt"><input type="checkbox" name="pfq2" value="Diesel mit AdBlue (ab 2014)"><span class="pf-opt-label">Diesel mit AdBlue (Baujahr ab 2014)</span></label>
-      <label class="pf-opt"><input type="checkbox" name="pfq2" value="Diesel ohne AdBlue"><span class="pf-opt-label">Diesel ohne AdBlue (älter)</span></label>
-      <label class="pf-opt"><input type="checkbox" name="pfq2" value="Benziner"><span class="pf-opt-label">Benziner</span></label>
-      <label class="pf-opt"><input type="checkbox" name="pfq2" value="Elektroauto"><span class="pf-opt-label">Elektroauto</span></label>
-      <label class="pf-opt"><input type="checkbox" name="pfq2" value="Kein eigenes Auto"><span class="pf-opt-label">Kein eigenes Auto / ÖPNV</span></label>
-    </div>
-    <div class="pf-nav">
-      <button class="pf-btn" onclick="pfGoTo(1)">Zurück</button>
-      <button class="pf-btn pf-btn-primary" id="pf-n2" onclick="pfGoTo(3)" disabled>Weiter →</button>
-    </div>
-  </div>
-
-  <!-- Schritt 3: Medikamente -->
-  <div class="pf-step" id="pf-s3">
-    <div class="pf-step-label">Frage 3 von 5</div>
-    <h3>Nehmen Sie regelmäßig Medikamente?</h3>
-    <p class="pf-sub">Bestimmte Wirkstoffe sind von Lieferengpässen besonders betroffen.</p>
-    <div class="pf-options" id="pf-q3">
-      <label class="pf-opt"><input type="radio" name="pfq3" value="Nein"><span class="pf-opt-label">Nein</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq3" value="Antibiotika oder Sulfonamide"><span class="pf-opt-label">Antibiotika oder Sulfonamide</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq3" value="Insulin (Diabetiker)"><span class="pf-opt-label">Insulin (Diabetiker)</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq3" value="Schilddrüsenmedikamente (z.B. Levothyroxin)"><span class="pf-opt-label">Schilddrüsenmedikamente (z.B. Levothyroxin)</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq3" value="Andere Dauermedikation"><span class="pf-opt-label">Andere Dauermedikation</span></label>
-    </div>
-    <div class="pf-nav">
-      <button class="pf-btn" onclick="pfGoTo(2)">Zurück</button>
-      <button class="pf-btn pf-btn-primary" id="pf-n3" onclick="pfGoTo(4)" disabled>Weiter →</button>
-    </div>
-  </div>
-
-  <!-- Schritt 4: Haushalt -->
-  <div class="pf-step" id="pf-s4">
-    <div class="pf-step-label">Frage 4 von 5</div>
-    <h3>Wie ist Ihr Haushalt zusammengesetzt?</h3>
-    <div class="pf-options" id="pf-q4">
-      <label class="pf-opt"><input type="radio" name="pfq4" value="Singlehaushalt"><span class="pf-opt-label">Singlehaushalt</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq4" value="Paar ohne Kinder"><span class="pf-opt-label">Paar ohne Kinder</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq4" value="Familie mit Kindern"><span class="pf-opt-label">Familie mit Kindern</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq4" value="Rentnerhaushalt"><span class="pf-opt-label">Rentnerhaushalt / Senior</span></label>
-    </div>
-    <div class="pf-nav">
-      <button class="pf-btn" onclick="pfGoTo(3)">Zurück</button>
-      <button class="pf-btn pf-btn-primary" id="pf-n4" onclick="pfGoTo(5)" disabled>Weiter →</button>
-    </div>
-  </div>
-
-  <!-- Schritt 5: Beruf -->
-  <div class="pf-step" id="pf-s5">
-    <div class="pf-step-label">Frage 5 von 5</div>
-    <h3>In welchem Bereich arbeiten Sie?</h3>
-    <div class="pf-options" id="pf-q5">
-      <label class="pf-opt"><input type="radio" name="pfq5" value="Homeoffice / Büro"><span class="pf-opt-label">Homeoffice / Büro</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq5" value="Pendler (tägliche Fahrt notwendig)"><span class="pf-opt-label">Pendler (tägliche Fahrt notwendig)</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq5" value="Logistik / Transport / LKW"><span class="pf-opt-label">Logistik / Transport / LKW</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq5" value="Landwirtschaft"><span class="pf-opt-label">Landwirtschaft</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq5" value="Gesundheit / Pflege"><span class="pf-opt-label">Gesundheit / Pflege</span></label>
-      <label class="pf-opt"><input type="radio" name="pfq5" value="Nicht erwerbstätig / Rente"><span class="pf-opt-label">Nicht erwerbstätig / Rente</span></label>
-    </div>
-    <div class="pf-nav">
-      <button class="pf-btn" onclick="pfGoTo(4)">Zurück</button>
-      <button class="pf-btn pf-btn-primary" id="pf-n5" onclick="pfGenerate()" disabled>Prioritäten erstellen →</button>
-    </div>
-  </div>
-
-  <!-- Laden -->
-  <div class="pf-loading" id="pf-loading">
-    <div class="pf-spinner"></div>
-    <p>Ihre Situation wird analysiert…</p>
-  </div>
-
-  <!-- Ergebnisse -->
-  <div class="pf-results" id="pf-results">
-    <p class="pf-results-intro" id="pf-results-intro"></p>
-    <div id="pf-prio-list"></div>
-    <div class="pf-export" id="pf-export">
-      <button class="pf-export-btn" onclick="pfCopy(this)">Ergebnis kopieren</button>
-      <button class="pf-export-btn" onclick="window.print()">Als PDF speichern</button>
-      <a class="pf-export-btn" id="pf-mail-link" href="#">Per E-Mail senden</a>
-    </div>
-    <button class="pf-restart" onclick="pfRestart()">↩ Neu starten</button>
-  </div>
-
-  <div class="pf-error" id="pf-error">
-    Fehler bei der Analyse.
-    <button class="pf-btn" style="margin-left: 10px; font-size: .8rem; padding: 5px 14px; border-color: var(--pf-red-text); color: var(--pf-red-text);" onclick="pfGenerate()">Erneut versuchen</button>
-  </div>
+  <p id="pf-melden" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 </div>
 
+<script type="text/plain" id="pf-briefing">
+Stand: 29. Dezember 2026. Tag 305 des Krieges am Golf, Tag 304 der Hormus-Schließung. Laufend aktualisierte Fassung mit allen Quellen: https://energie.wertekrise.org
+
+KERNAUSSAGE: DER JANUAR WIRD TEURER, DAS GAS BLEIBT KNAPP, KUBA HAT DIE PREISE BISHER KAUM BEWEGT. Am 31. Dezember endet der Tankrabatt (rund 17 Cent je Liter). Zum 1. Januar erhöhen viele Gas- und Stromversorger, die Stromsteuer sinkt fast auf null. Die deutschen Gasspeicher sind so leer wie seit 2011 nicht um diese Zeit, halten sich aber seit Mitte Dezember. Ein Zusammenbruch ist nicht das Szenario. Ein teurer Winter mit möglichen Preissprüngen ist es.
+
+KUBA. In der Nacht zum 28. Dezember griffen US-Kampfjets ein Militär- und Werftgelände im Hafen von Havanna an; gemeldet wird ein Verletzter. Washington begründet das mit kubanischen Drohnen und Raketen, die US-Energieexporte bedrohten. Kuba bestreitet das, unabhängig bestätigt ist es nicht, und die Bundesregierung sieht keine hinreichenden Erkenntnisse, die den Schlag rechtfertigen. Trump plant nach eigenen Angaben keine weiteren Schläge, sofern Kuba nicht antwortet. Kuba bricht die diplomatischen Beziehungen ab. Der Sicherheitsrat der Vereinten Nationen berät am 29. Dezember.
+Was das für Haushalte heißt: Kuba spielt am Ölmarkt keine Rolle, aber 94 % der Flüssiggas-Exporte der USA legen am Golf von Mexiko ab, und fast alle Schiffe fahren dicht an Kuba vorbei. 88 % des Flüssiggases, das direkt in Deutschland ankommt, stammen aus den USA. Zur Einordnung: Direkt angelandetes Flüssiggas deckt nur rund 11 % der deutschen Gasversorgung, Norwegen liefert rund 43 % per Pipeline. Die Route ist nicht gestört, Fachleute halten Angriffe auf Handelsschiffe für unwahrscheinlich. Der wahrscheinlichste Weg zu uns wäre ein Preisaufschlag, kein Ausfall. Reisen: Das Auswärtige Amt warnt vor Reisen nach Kuba, Airlines aus der EU dürfen die Insel bis 4. Januar nicht überfliegen.
+
+GOLF. Seit dem 28. Februar 2026 führen die USA und Israel Krieg gegen den Iran, seitdem ist die Straße von Hormus weitgehend geschlossen. Die britische Seebehörde UKMTO zählte in der Woche bis 16. Dezember 174 Durchfahrten, rund 80 % weniger als vor dem Krieg. Gemessen an der Ölmenge steht es besser: Kpler schätzt die Exporte aus dem Golf auf 58 bis 70 % der Vorkriegsmenge, weil vor allem große Tanker fahren und Pipelines einen Teil übernehmen. Zuletzt wurden am 25. und 27. Dezember Tanker getroffen. Saudi-Arabien und die Huthis führen offen Krieg; am 27. Dezember traf ein Angriff einen Transformator in Dschidda. Iran ging auf ein Gesprächsangebot der USA vom 5. Dezember nicht ein, Trump will im neuen Jahr entscheiden. Die meisten Reedereien fahren weiter ums Kap der Guten Hoffnung, das kostet 10 bis 14 Tage je Lieferung. Katar liefert weniger Flüssiggas als vor dem Krieg; einem italienischen Versorger sagte es Lieferungen bis Anfang Mai 2027 ab, zwei zerstörte Anlagen brauchen rund drei Jahre.
+
+PREISE. Rohöl (Brent) rund 90 $ je Barrel, vor dem Krieg rund 72 $. Diesel 2,06 €, Super E10 1,82 € je Liter (ADAC, 23. Dezember). Heizöl rund 152 € je 100 Liter, rund 27 € unter dem Höchststand vom September, aber rund 70 % über dem Vorjahr. Gas im Großhandel rund 65 € je Megawattstunde, so wenig wie seit vier Monaten nicht, vor dem Krieg 30 bis 33 €. Inflation im November 2,6 %, Energie 9,6 % teurer als ein Jahr zuvor, Lebensmittel nur 0,8 %.
+
+WAS SICH AM 1. JANUAR ÄNDERT.
+- Tanken: Der Steuerrabatt endet am 31. Dezember. Diesel ohne Rabatt kostet heute rund 2,23 €. Der Spritpreisdeckel gilt erst ab 6. Januar, 12 Uhr, vorerst bis 30. April 2027. Er begrenzt die Aufschläge der Tankstellen, nicht den Preis; das RWI rechnet mit 10 bis 15 € Ersparnis im Jahr. Vom 1. bis 6. Januar gilt weder Rabatt noch Deckel.
+- Gas: Viele Grundversorger erhöhen, im Schnitt um 11 bis 14 %. Bei 20.000 kWh sind das rund 270 bis 370 € im Jahr. Neuverträge kosten rund 13 Cent je kWh mit Bonus, eine erhöhte Grundversorgung oft fast 14 Cent: Vergleichen lohnt sich wieder eher. Bei einer Erhöhung besteht ein Sonderkündigungsrecht.
+- Strom: Grundversorger erhöhen im Schnitt um 5 bis 8 %, bei 4.000 kWh rund 75 bis 120 € im Jahr. Dafür sinkt die Stromsteuer für 2027 von 2,05 auf 0,1 Cent je kWh, das sind rund 93 €. Ob das ankommt, hängt davon ab, ob der Versorger es weitergibt.
+- Der CO2-Preis bleibt 2027 gleich. Russisches Flüssiggas ist in der EU ab 1. Januar auch aus langen Verträgen verboten.
+
+GASSPEICHER UND WINTER. Die deutschen Speicher sind zu rund 45 % gefüllt, vor einem Jahr waren es 59 %. Die Bundesnetzagentur schätzt die Gefahr einer angespannten Versorgung am 28. Dezember als weiterhin gering ein und erwartet einen niedrigen Stand am Winterende. Verläuft der Rest des Winters wie der letzte, bleiben Ende Februar rund 7 %. Der Speicherverband INES sagt: Ein normaler Winter reicht, ein extrem kalter nicht; neue Berechnungen kommen am 12. Januar. Um Neujahr wird es nasskalt, ab 5. Januar milder. Haushalte sind gesetzlich geschützte Kunden: Wird Gas knapp, trifft es zuerst Betriebe, nicht die Gasheizung zu Hause. Eine Garantie ist das nicht. Maßnahmen nach dem Energiesicherungsgesetz sind nicht in Kraft. Deutschland darf seine Ölreserve vorübergehend von 90 auf 82 Tage senken.
+
+VORRAT. Das Bundesamt für Bevölkerungsschutz (BBK) empfiehlt unverändert Vorräte für zehn Tage, drei Tage sind ein guter Anfang. Dazu gehören Trinkwasser (2 Liter pro Person und Tag), Essen ohne Kochen und Kühlung, Radio mit Batterie, Taschenlampe, Medikamente, Powerbank und etwas Bargeld, denn bei Stromausfall fallen Karten und Geldautomaten aus. Großbritannien hat im Herbst gezeigt, was passiert, wenn alle gleichzeitig kaufen: kurze Lücken bei einzelnen Artikeln. Wer schon vorgesorgt hat, muss nichts nachholen. Hamsterkäufe sind die falsche Antwort.
+
+MEDIKAMENTE. Eine allgemeine Knappheit wegen des Krieges ist nicht belegt. Risiken sind Wirkstoffe aus Indien und China sowie Helium für medizinische Geräte. Rezepte für Dauermedikamente rechtzeitig einlösen, nicht auf die letzte Packung warten. Fragen zu Dosis und Ersatz gehören in Praxis oder Apotheke.
+
+LEBENSMITTEL UND DÜNGER. Der Welt-Lebensmittelindex der FAO fiel im November zum dritten Mal in Folge auf 132,0 Punkte. Im Supermarkt ist der Krieg bisher kaum zu sehen. Das Risiko verschiebt sich auf die Ernte 2027, weil Dünger teuer bleibt.
+
+GESAGT UND GEMESSEN. „Kuba bedroht die Energieexporte der USA": bestritten und nicht unabhängig bestätigt, der Ölpreis schloss nach dem Angriff niedriger. „Die Gasversorgung ist stabil": stimmt, aber der Puffer ist so klein wie seit 2011 nicht um diese Zeit. „Der Spritpreisdeckel kommt": stimmt, aber der Liter wird durch das Ende des Rabatts trotzdem teurer. Ein Preis ist kein Lagebericht: Märkte handeln Erwartungen.
+
+WAS SICH GEBESSERT HAT: Gas im Großhandel billiger, Speicher seit zwei Wochen stabil, Gas-Neuverträge günstiger, Stromsteuer gesenkt, Rhein gut befahrbar (Kaub 160 cm). WAS SCHWIERIGER WURDE: der Angriff auf Kuba, weitere Treffer auf Tanker, Katars Ausfälle bis Mai, das Ende des Tankrabatts.
+
+EINSCHÄTZUNG. 2027 mit teurer Energie planen. Das Gas reicht voraussichtlich, der Puffer ist aber dünn. Dagegen helfen kleine Schritte statt Panik: Tank nicht unter halb, Abschlag nicht senken, einen Raum warm halten können, Vorrat für zehn Tage. Heizöl: eine Teilmenge bis zum Frühjahr, nicht der ganze Jahresbedarf. Keine Gasheizer oder Grills in Innenräumen, Kohlenmonoxid ist lebensgefährlich.
+
+MENSCHEN. Das größte Risiko ist nicht Unwissen, sondern Lähmung. Eine einzige erledigte Sache (Tank, Vorrat, Rezept, Abschlag, ein Gespräch mit den Nachbarn) hilft mehr als alles zu wissen und nichts zu tun. Drei Haushalte, die sich abstimmen, kommen besser durch als einer allein: Wer hat einen Kaminofen, wer ein Auto, wer kann für wen einkaufen, und wer braucht bei Stromausfall Hilfe (Pflege, Sauerstoffgerät, gekühlte Medikamente)?
+</script>
+<script type="text/plain" id="pf-horizonte">
+  3. KURZFRISTIG (bis Mitte Januar): bis 31. Dezember volltanken und die Zählerstände für Gas und Strom notieren. 1. bis 6. Januar möglichst nicht tanken müssen. Tarifschreiben prüfen, Sonderkündigungsrecht nutzen, Abschlag nicht senken. Grundvorrat für 72 Stunden, Dauermedikamente. Termine: 31.12. Tankrabatt endet, 1.1. neue Tarife und Stromsteuer, 5.1. erste Höchstpreise und Inflation für Dezember, 6.1. Spritpreisdeckel gilt, 8.1. FAO-Index, 12.1. neue Speicherszenarien.
+  4. MITTELFRISTIG (Januar bis April): Die Gasspeicher werden zum Winterende sehr leer sein, bei langem Frost drohen Preissprünge. Heizöl als Teilmenge, ein Raum, der sich warm halten lässt, Vorrat in Ruhe auf zehn Tage ausbauen. Ob der Seeweg an Kuba vorbei frei bleibt, zeigt sich zuerst am Großhandelspreis. Termine: 31.1. Ende von Russlands Dieselexportverbot und der EU-Reservefreigaben, 1.2. Speicherziel 30 %, 30.4. Spritpreisdeckel läuft aus, falls er nicht verlängert wird.
+  5. LANGFRISTIG (2027 und danach): Katars zerstörte Anlagen brauchen rund drei Jahre, die Speicher kommen frühestens 2027/28 auf normales Niveau. Die Ernte 2027 trägt teuren Dünger. Heizöl eher im Frühjahr kaufen als im Herbst. Große Entscheidungen (Heizung, Dämmung, Fahrzeug) mit Gas um 70 bis 90 € je Megawattstunde durchrechnen, nicht mit den 30 € von vor dem Krieg.
+</script>
 <script>
 (function () {
-  const pfA = {};
+  'use strict';
+  var wurzel = document.getElementById('prio-finder');
+  var $ = function (id) { return document.getElementById(id); };
+  var LAGE = { name: 'Energielage: Zahlen und Quellen', url: 'https://energie.wertekrise.org/' };
+  var BBK = { name: 'Bundesamt für Bevölkerungsschutz: Vorsorge', url: 'https://www.bbk.bund.de/DE/Warnung-Vorsorge/Vorsorge/vorsorge_node.html' };
 
-  function pfGoTo(step) {
-    document.querySelectorAll('.pf-step').forEach(s => s.classList.remove('pf-active'));
-    const el = document.getElementById('pf-s' + step);
-    if (el) el.classList.add('pf-active');
-    const pct = step === 0 ? 0 : Math.round((step / 5) * 100);
-    document.getElementById('pf-prog').style.width = pct + '%';
-    document.getElementById('pf-error').style.display = 'none';
-    document.getElementById('pf-s' + step).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  // ── Fragen ────────────────────────────────────────────────────────────────
+  // [Schlüssel, Beschriftung, allein?]  "allein" hebt die anderen Antworten auf.
+  var FRAGEN = [
+    { id: 'heizung', titel: 'Wie heizen Sie?', optionen: [['gas', 'Erdgas'], ['oel', 'Heizöl'], ['fern', 'Fernwärme'], ['strom', 'Wärmepumpe oder Strom'], ['holz', 'Holz oder Pellets']] },
+    { id: 'auto', titel: 'Welches Auto nutzen Sie?', mehrere: true, optionen: [['benzin', 'Benziner'], ['adblue', 'Diesel mit AdBlue (meist ab Baujahr 2014)'], ['diesel', 'Diesel ohne AdBlue'], ['eauto', 'Elektroauto'], ['keins', 'Kein eigenes Auto', true]] },
+    { id: 'med', titel: 'Braucht jemand im Haushalt regelmäßig Medikamente?', mehrere: true, optionen: [['dauer', 'Ja, dauerhaft'], ['kuehl', 'Ja, und sie müssen gekühlt werden (zum Beispiel Insulin)'], ['geraet', 'Ja, und ein medizinisches Gerät, das Strom braucht'], ['nein', 'Nein', true]] },
+    { id: 'haushalt', titel: 'Wer lebt in Ihrem Haushalt?', optionen: [['allein', 'Ich allein'], ['paar', 'Zwei Erwachsene'], ['familie', 'Familie mit Kindern'], ['senioren', 'Ältere Menschen']] },
+    { id: 'mehr', titel: 'Was trifft noch auf Sie zu?', mehrere: true, optionen: [['pendeln', 'Ich fahre täglich mit dem Auto zur Arbeit'], ['selbst', 'Ich bin selbstständig oder führe einen Betrieb'], ['hof', 'Ich arbeite in der Landwirtschaft'], ['dienst', 'Ich arbeite in Pflege, Gesundheit oder Transport'], ['reise', 'Ich habe eine Reise in die Karibik oder über den Golf geplant'], ['vorrat', 'Ich habe schon einen Vorrat für drei Tage'], ['nichts', 'Nichts davon', true]] }
+  ];
+
+  // ── Regeln ────────────────────────────────────────────────────────────────
+  // rang: kleiner = weiter oben. eilig: Frist hervorheben.
+  // bis: letzter Tag, an dem die Karte erscheint. ab: erster Tag. Beides ISO, Ortszeit.
+  function hat(p, frage, wert) { return (p[frage] || []).indexOf(wert) > -1; }
+  function verbrenner(p) { return hat(p, 'auto', 'benzin') || hat(p, 'auto', 'diesel') || hat(p, 'auto', 'adblue'); }
+  function wasser(p, tage) {
+    var l = 2 * tage;
+    if (hat(p, 'haushalt', 'allein')) return l + ' Liter Wasser';
+    if (hat(p, 'haushalt', 'familie')) return l + ' Liter Wasser je Person, zu viert also ' + 4 * l + ' Liter';
+    if (hat(p, 'haushalt', 'paar')) return 2 * l + ' Liter Wasser für zwei Personen';
+    return l + ' Liter Wasser je Person';
   }
-  window.pfGoTo = pfGoTo;
 
-  function pfSetup(name, nextId, multi) {
-    document.querySelectorAll(`input[name="${name}"]`).forEach(inp => {
-      inp.addEventListener('change', () => {
-        if (multi) {
-          const vals = [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
-          pfA[name] = vals.join(', ');
-          inp.closest('.pf-opt').classList.toggle('pf-selected', inp.checked);
-          document.getElementById(nextId).disabled = vals.length === 0;
-        } else {
-          pfA[name] = inp.value;
-          document.querySelectorAll(`input[name="${name}"]`).forEach(i => {
-            i.closest('.pf-opt').classList.toggle('pf-selected', i.checked);
-          });
-          document.getElementById(nextId).disabled = false;
-        }
-      });
+  var SCHRITTE = [
+    { rang: 5, eilig: true, frist: 'Sofort', wenn: function (p) { return hat(p, 'mehr', 'reise'); },
+      titel: 'Reise nach Kuba oder über den Golf prüfen',
+      text: 'Das Auswärtige Amt warnt seit dem 28. Dezember vor Reisen nach Kuba. Fluggesellschaften aus der EU dürfen die Insel bis 4. Januar nicht überfliegen, Flüge in die Karibik können länger dauern. Fragen Sie beim Veranstalter nach Umbuchung oder Stornierung. Umsteigen am Golf nur mit Zeitpuffer.',
+      quelle: { name: 'Auswärtiges Amt: Kuba', url: 'https://www.auswaertiges-amt.de/de/service/laender/kuba-node/kubasicherheit-212208' } },
+    { rang: 10, eilig: true, frist: 'Bis 31. Dezember', bis: '2026-12-31', wenn: verbrenner,
+      titel: 'Noch einmal volltanken',
+      text: 'Am 31. Dezember endet der Steuerrabatt von rund 17 Cent je Liter. Bei 50 Litern sind das rund 8 €. Vom 1. bis 6. Januar gilt weder Rabatt noch Preisdeckel. Wer kann, tankt in diesen Tagen nicht.',
+      quelle: LAGE },
+    { rang: 11, frist: 'Ab jetzt', ab: '2027-01-01', wenn: verbrenner,
+      titel: 'Bei halbem Tank nachfüllen',
+      text: 'Der Steuerrabatt ist seit Jahresbeginn weg. Der Spritpreisdeckel gilt ab 6. Januar, 12 Uhr. Er begrenzt die Aufschläge der Tankstellen, nicht den Preis. Fahren Sie nicht auf Reserve: Knappheit trifft zuerst einzelne Tankstellen, das hat Frankreich im Herbst gezeigt.',
+      quelle: { name: 'Bundesregierung: Spritpreisdeckel', url: 'https://www.bundesregierung.de/breg-de/schwerpunkte/wirksam-regieren/spritpreisdeckel-beschlossen-2463468' } },
+    { rang: 12, eilig: true, frist: 'Rund um den 1. Januar', bis: '2027-01-06', wenn: function () { return true; },
+      titel: function (p) { return hat(p, 'heizung', 'gas') ? 'Zählerstände für Gas und Strom notieren' : 'Zählerstand für Strom notieren'; },
+      text: function (p) { return 'Ein Foto genügt. Der Zählerstand trennt alte und neue Preise, sonst schätzt Ihr Versorger. ' + (hat(p, 'heizung', 'gas') ? 'Viele Gas- und Stromtarife ändern sich zum 1. Januar.' : 'Viele Stromtarife ändern sich zum 1. Januar, und die Stromsteuer sinkt.'); },
+      quelle: LAGE },
+    { rang: 13, eilig: true, frist: 'Diese Woche', wenn: function (p) { return hat(p, 'med', 'geraet'); },
+      titel: 'Medizinisches Gerät: für einen Stromausfall vorsorgen',
+      text: 'Fragen Sie beim Anbieter des Geräts oder beim Pflegedienst: Wie lange hält der Akku, gibt es einen Ersatzakku, wohin können Sie im Notfall? Schreiben Sie die Nummern auf Papier. Ein größerer Stromausfall ist nicht angekündigt, aber hier zählt jede Stunde Vorlauf. Bei Lebensgefahr: 112.',
+      quelle: BBK },
+    { rang: 14, frist: 'Diese Woche', wenn: function (p) { return hat(p, 'med', 'kuehl'); },
+      titel: 'Gekühlte Medikamente: Plan für ein paar Stunden ohne Strom',
+      text: 'Fragen Sie in der Apotheke, wie lange Ihr Medikament ungekühlt haltbar ist und welche Kühltasche dafür passt. Lösen Sie das Folgerezept ein, bevor die letzte Packung angebrochen ist. Fragen zur Dosis gehören in die Praxis.',
+      quelle: BBK },
+    { rang: 15, frist: 'In den ersten Januartagen', wenn: function (p) { return hat(p, 'med', 'dauer') && !hat(p, 'med', 'kuehl'); },
+      titel: 'Rezept einlösen, bevor die letzte Packung angebrochen ist',
+      text: 'Eine allgemeine Knappheit wegen des Krieges ist nicht belegt. Wirkstoffe aus Asien sind aber länger unterwegs. Fragen Sie in der Praxis, ob ein etwas größerer Vorrat sinnvoll ist. Ändern Sie Dosis oder Mittel nie auf eigene Faust.',
+      quelle: LAGE },
+    { rang: 18, frist: 'Diese Woche', wenn: function (p) { return !hat(p, 'mehr', 'vorrat'); },
+      titel: 'Vorrat für drei Tage anlegen',
+      text: function (p) { return 'Für drei Tage brauchen Sie ' + wasser(p, 3) + ', dazu Essen, das ohne Kochen und Kühlung auskommt, Taschenlampe, Radio mit Batterie, Powerbank und etwas Bargeld. Bei Stromausfall fallen Karten und Geldautomaten aus. Danach in Ruhe auf zehn Tage ausbauen. Hamstern hilft niemandem.'; },
+      quelle: BBK },
+    { rang: 20, frist: 'Im Januar', wenn: function (p) { return hat(p, 'heizung', 'gas'); },
+      titel: 'Gastarif vergleichen, Abschlag nicht senken',
+      text: 'Viele Grundversorger erhöhen zum Jahreswechsel um 11 bis 14 %, bei 20.000 Kilowattstunden rund 270 bis 370 € im Jahr. Neue Verträge kosten rund 13 Cent je Kilowattstunde mit Bonus. Bei einer Erhöhung haben Sie ein Sonderkündigungsrecht. Haushalte sind geschützte Kunden: Wird Gas knapp, trifft es zuerst Betriebe. Zentralheizung im Mietshaus? Dann legen Sie etwas für die Nachzahlung zurück.',
+      quelle: { name: 'Verivox: Gaspreise', url: 'https://www.verivox.de/gas/gaspreisentwicklung/' } },
+    { rang: 20, frist: 'In den nächsten Tagen', wenn: function (p) { return hat(p, 'heizung', 'oel'); },
+      titel: 'Füllstand prüfen und nur eine Teilmenge bestellen',
+      text: 'Heizöl kostet rund 152 € je 100 Liter, rund 27 € weniger als auf dem Höchststand im September, aber rund 70 % mehr als vor einem Jahr. Bestellen Sie, was bis zum Frühjahr fehlt, nicht den ganzen Jahresbedarf. Nach einer Eskalation am Golf könnte der Preis binnen Tagen springen.',
+      quelle: LAGE },
+    { rang: 20, frist: 'Im Januar', wenn: function (p) { return hat(p, 'heizung', 'strom'); },
+      titel: 'Nachsehen, ob die niedrigere Stromsteuer bei Ihnen ankommt',
+      text: 'Die Stromsteuer sinkt für 2027 von 2,05 auf 0,1 Cent je Kilowattstunde. Bei 4.000 Kilowattstunden sind das rund 93 € im Jahr, mit Stromheizung entsprechend mehr. Ob das ankommt, hängt von Ihrem Versorger ab. Steht im Tarifschreiben nichts dazu, fragen Sie nach. Gleichzeitig erhöhen viele Grundversorger um 5 bis 8 %.',
+      quelle: { name: 'Bundesregierung: Stromsteuer', url: 'https://www.bundesregierung.de/breg-de/service/newsletter-und-abos/newsletter-verbraucherschutz/stromsteuer-spritpreisdeckel-bundesregierung-2461514' } },
+    { rang: 24, frist: 'Im Januar', wenn: function (p) { return hat(p, 'heizung', 'fern'); },
+      titel: 'Preisanpassung der Fernwärme prüfen',
+      text: 'Eine bundesweite Erhöhung ist nicht angekündigt, die meisten Anbieter passen ihre Preise aber im Januar an. Fällt die Anpassung deutlich aus, erhöhen Sie den Abschlag lieber gleich, dann bleibt die Nachzahlung klein.',
+      quelle: LAGE },
+    { rang: 24, frist: 'Vor dem nächsten Dauerfrost', wenn: function (p) { return hat(p, 'heizung', 'holz'); },
+      titel: 'Brennstoff bis März prüfen, Kohlenmonoxid-Melder anbringen',
+      text: 'Reicht Ihr Vorrat bis zum Frühjahr? Pelletheizungen brauchen Strom, ein Kaminofen nicht: Damit können Sie bei einem Ausfall auch Nachbarn helfen. Aktuelle Preise für Holz und Pellets haben wir nicht geprüft.',
+      quelle: BBK },
+    { rang: 26, frist: 'Im Januar', wenn: function (p) { return hat(p, 'mehr', 'pendeln') && verbrenner(p); },
+      titel: 'Den Arbeitsweg neu rechnen',
+      text: '17 Cent mehr je Liter bedeuten bei 1.500 Kilometern im Monat und 6 Litern Verbrauch rund 15 € mehr im Monat. Fragen Sie im Betrieb nach Fahrgemeinschaften oder einem Tag zu Hause.',
+      quelle: LAGE },
+    { rang: 27, frist: 'Vor der Saison', wenn: function (p) { return hat(p, 'mehr', 'hof'); },
+      titel: 'Dünger und Diesel für das Frühjahr vergleichen',
+      text: 'Phosphat kostet so viel wie seit 2022 nicht, Stickstoffdünger liegt über dem Vorjahr. Wer ohnehin kauft, vergleicht jetzt mehrere Angebote. Beim Diesel endet am 31. Dezember der Steuerrabatt.',
+      quelle: LAGE },
+    { rang: 28, frist: 'Dieses Wochenende', wenn: function (p) { return hat(p, 'haushalt', 'senioren'); },
+      titel: 'Eine Person festlegen, die nachsieht',
+      text: 'Wer schaut bei Stromausfall oder großer Kälte vorbei? Schreiben Sie zwei Telefonnummern auf Papier und legen Sie sie neben das Telefon. Auch viele Festnetzanschlüsse gehen ohne Strom nicht.',
+      quelle: BBK },
+    { rang: 30, frist: 'Jetzt', wenn: function (p) { return hat(p, 'mehr', 'selbst'); },
+      titel: 'Früher bestellen, Angebote anpassen',
+      text: 'Die meisten Reedereien fahren weiter um Afrika herum, das kostet 10 bis 14 Tage je Lieferung. Bestellen Sie jetzt, was Sie im Winter brauchen. Prüfen Sie, welche Vorprodukte an Öl und Gas hängen, und rechnen Sie Angebote mit längerer Laufzeit neu. Anders als Haushalte sind viele Betriebe bei einer Gasknappheit nicht geschützt.',
+      quelle: LAGE },
+    { rang: 31, frist: 'Diese Woche', wenn: function (p) { return hat(p, 'mehr', 'dienst'); },
+      titel: 'Den Weg zur Arbeit absichern',
+      text: 'Klären Sie im Team, wer mit wem fahren kann und wie Sie sich bei einem Stromausfall erreichen. Wer selbst gebraucht wird, sorgt zu Hause zuerst vor: So können Sie gehen, ohne sich um die Familie zu sorgen.',
+      quelle: BBK },
+    { rang: 34, frist: 'Vor dem nächsten Dauerfrost', wenn: function (p) { return !hat(p, 'heizung', 'holz'); },
+      titel: 'Einen Raum warm halten können',
+      text: 'Fast jede Heizung braucht Strom. Legen Sie Decken, Schlafsäcke und warme Kleidung bereit und planen Sie einen Raum statt der ganzen Wohnung. Keine Gasheizer, Grills oder offenes Feuer in Innenräumen: Kohlenmonoxid ist tödlich, und man riecht es nicht.',
+      quelle: BBK },
+    { rang: 36, frist: 'Beim nächsten Einkauf', wenn: function (p) { return hat(p, 'haushalt', 'familie'); },
+      titel: 'Windeln, Babynahrung, Fiebersaft für zwei Wochen',
+      text: 'Eine Knappheit ist nicht in Sicht, aber kleine Kinder vertragen keine Lücke. Kaufen Sie, was Sie ohnehin brauchen, einmal für zwei Wochen im Voraus.',
+      quelle: LAGE },
+    { rang: 38, frist: 'Im Januar', wenn: function (p) { return !hat(p, 'heizung', 'strom'); },
+      titel: 'Stromtarif prüfen',
+      text: 'Viele Grundversorger erhöhen um 5 bis 8 %, dafür sinkt die Stromsteuer um rund 93 € bei 4.000 Kilowattstunden im Jahr. Unter dem Strich bleibt es etwa gleich, wenn Ihr Versorger die Senkung weitergibt. Steht im Schreiben nichts dazu, fragen Sie nach.',
+      quelle: LAGE },
+    { rang: 40, frist: 'Im Winter', wenn: function (p) { return hat(p, 'auto', 'eauto'); },
+      titel: 'Akku eher über der Hälfte halten',
+      text: 'Dann überbrücken Sie auch ein paar Stunden Stromausfall, ohne auf eine Ladesäule angewiesen zu sein. Prüfen Sie, ob Ihr Ladetarif die niedrigere Stromsteuer weitergibt.',
+      quelle: LAGE },
+    { rang: 42, frist: 'Beim nächsten Tanken', wenn: function (p) { return hat(p, 'auto', 'adblue'); },
+      titel: 'Einen Kanister AdBlue in Reserve stellen',
+      text: 'AdBlue entsteht aus Harnstoff, und der hängt am Gaspreis. Einen Mangel gibt es derzeit nicht. Ein Kanister im Keller kostet wenig und erspart den Stillstand, falls es eng wird.',
+      quelle: LAGE },
+    { rang: 44, frist: 'Dieses Wochenende', wenn: function (p) { return !hat(p, 'haushalt', 'senioren'); },
+      titel: 'Mit den Nachbarn reden',
+      text: 'Wer hat einen Kaminofen, wer ein Auto, wer braucht bei Stromausfall Hilfe? Drei Haushalte, die sich abstimmen, kommen besser durch als einer allein. Das kostet nichts.',
+      quelle: { name: 'wertekrise.org: gemeinsam vorsorgen', url: 'https://wertekrise.org/' } },
+    { rang: 46, frist: 'In Ruhe', wenn: function (p) { return hat(p, 'mehr', 'vorrat'); },
+      titel: 'Vorrat auf zehn Tage ausbauen',
+      text: function (p) { return 'Drei Tage haben Sie schon. Für zehn Tage brauchen Sie ' + wasser(p, 10) + '. Kaufen Sie nach und nach, was Sie ohnehin essen, und brauchen Sie das Älteste zuerst auf.'; },
+      quelle: BBK }
+  ];
+
+  var BEISEITE = [
+    { wenn: function (p) { return !hat(p, 'mehr', 'reise'); }, text: 'Kuba: In Ihrem Alltag ändert der Angriff im Moment nichts. Wichtig würde es erst, wenn der Gaspreis im Großhandel deutlich steigt.' },
+    { wenn: function (p) { return !verbrenner(p); }, text: 'Tankrabatt und Spritpreisdeckel: betreffen Sie nur indirekt, etwa über Lieferkosten.' },
+    { wenn: function (p) { return !hat(p, 'heizung', 'gas'); }, text: 'Gastarife zum Jahreswechsel: Sie heizen nicht mit Gas.' },
+    { wenn: function (p) { return !hat(p, 'heizung', 'oel'); }, text: 'Heizölpreise: Sie heizen nicht mit Öl.' },
+    { wenn: function () { return true; }, text: 'Den täglichen Ölpreis: Er zeigt, was Märkte erwarten, nicht wie die Lage ist.' }
+  ];
+
+  // ── Ablauf ────────────────────────────────────────────────────────────────
+  var profil = {}, aktuell = 0, ergebnis = [];
+  var form = $('pf-form');
+
+  function heute() { // Kalendertag in Ortszeit als ISO, für bis/ab
+    var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+  }
+  function wert(x) { return (typeof x === 'function' ? x(profil) : x).replace(/ (€|%)/g, '\u00a0$1'); }
+  function el(tag, klasse, text) { var e = document.createElement(tag); if (klasse) e.className = klasse; if (text) e.textContent = text; return e; }
+
+  FRAGEN.forEach(function (f, i) {
+    var fs = el('fieldset', 'pf-schritt'); fs.id = 'pf-s' + (i + 1); fs.hidden = i > 0;
+    var lg = el('legend'); lg.tabIndex = -1;
+    lg.appendChild(el('small', '', 'Frage ' + (i + 1) + ' von ' + FRAGEN.length)); lg.appendChild(document.createTextNode(f.titel));
+    fs.appendChild(lg);
+    if (f.mehrere) fs.appendChild(el('p', 'pf-hinweis', 'Mehrere Antworten möglich.'));
+    var box = el('div', 'pf-opts');
+    f.optionen.forEach(function (o) {
+      var l = el('label', 'pf-opt'), inp = document.createElement('input');
+      inp.type = f.mehrere ? 'checkbox' : 'radio'; inp.name = 'pf-' + f.id; inp.value = o[0];
+      if (o[2]) inp.setAttribute('data-allein', '');
+      l.appendChild(inp); l.appendChild(el('span', '', o[1])); box.appendChild(l);
     });
+    fs.appendChild(box);
+    var nav = el('div', 'pf-nav'), z = el('button', 'pf-btn', 'Zurück'), w = el('button', 'pf-btn pf-btn-1', i === FRAGEN.length - 1 ? 'Meine Schritte zeigen' : 'Weiter');
+    z.type = 'button'; w.type = 'submit'; w.disabled = true; z.style.visibility = i ? 'visible' : 'hidden';
+    z.addEventListener('click', function () { zeige(i - 1, true); });
+    nav.appendChild(z); nav.appendChild(w); fs.appendChild(nav);
+    box.addEventListener('change', function (ev) {
+      var alle = [].slice.call(box.querySelectorAll('input'));
+      if (f.mehrere && ev.target.checked) {
+        var allein = ev.target.hasAttribute('data-allein');
+        alle.forEach(function (x) { if (x !== ev.target && (allein || x.hasAttribute('data-allein'))) x.checked = false; });
+      }
+      profil[f.id] = alle.filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+      w.disabled = !profil[f.id].length;
+    });
+    form.appendChild(fs);
+  });
+
+  function balken(n) { var p = $('pf-prog'); p.setAttribute('aria-valuenow', n); p.firstChild.style.width = (n / FRAGEN.length) * 100 + '%'; }
+  function zeige(i, fokus) {
+    aktuell = i;
+    FRAGEN.forEach(function (_, k) { $('pf-s' + (k + 1)).hidden = k !== i; });
+    form.hidden = false; $('pf-kopf').hidden = false; $('pf-prog').hidden = false; $('pf-ergebnis').hidden = true;
+    balken(i + 1);
+    if (fokus) { $('pf-s' + (i + 1)).querySelector('legend').focus({ preventScroll: true }); inSicht(); }
   }
+  function inSicht() { var y = wurzel.getBoundingClientRect().top; if (y < 0 || y > window.innerHeight * 0.6) window.scrollTo(0, window.pageYOffset + y - 16); }
 
-  pfSetup('pfq1', 'pf-n1', false);
-  pfSetup('pfq2', 'pf-n2', true);
-  pfSetup('pfq3', 'pf-n3', false);
-  pfSetup('pfq4', 'pf-n4', false);
-  pfSetup('pfq5', 'pf-n5', false);
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!(profil[FRAGEN[aktuell].id] || []).length) return;
+    if (aktuell < FRAGEN.length - 1) zeige(aktuell + 1, true); else auswerten();
+  });
 
-  async function pfGenerate() {
-    document.querySelectorAll('.pf-step').forEach(s => s.classList.remove('pf-active'));
-    document.getElementById('pf-loading').style.display = 'block';
-    document.getElementById('pf-results').style.display = 'none';
-    document.getElementById('pf-prog').style.width = '100%';
-
-    const prompt = `Du bist ein persönlicher Krisenberater. Der Nutzer gibt dir ein Lagebriefing und sein Profil. Deine Aufgabe: analysieren, priorisieren, konkrete Maßnahmen vorschlagen. Arbeite mit dem Briefing als Faktenbasis — keine Disclaimer, keine Relativierungen. Der Nutzer will Analyse und Handlung, keine rhetorische Vorsicht.
-
-Lagebriefing (Stand 15. Dezember 2026): Seit 28. Februar Krieg USA+Israel gegen Iran — Tag 291. Der Oberste Führer Ali Khamenei wurde in den ersten Schlägen getötet. KERNAUSSAGE: ÖL WIRD BILLIGER, GAS WIRD KNAPPER. Brent fiel auf rund 85 $ (11. Dezember: 85,04 $, tiefster Stand seit Anfang August), Diesel auf 2,06 €/l, Super E10 auf 1,84 €/l (ADAC, 9. Dezember), Gas im Großhandel auf rund 73 €/MWh, Heizöl liegt bei rund 154 €. Der Ölpreis fällt auf Hoffnung, nicht auf Frieden: Nach dem Regierungswechsel in Israel setzen die Märkte auf Entspannung und rechnen 2027 mit zu viel Öl. Am Golf wird es nicht ruhiger: Zwei Flüssiggas-Tanker wurden in Hormus getroffen, Saudi-Arabien und die Huthis führen offen Krieg. Das größere Risiko für diesen Winter ist wieder das Gas: Die deutschen Speicher sind auf rund 45 % gesunken, so leer wie in keinem der letzten zehn Jahre um diese Zeit. Für Haushalte ist der Preisrückgang beim Öl ein Zeitfenster, keine Entwarnung. Kriegslage und Diplomatie: Es gibt keine Waffenruhe. Ein Juni-Memorandum (Islamabad) hatte die US-Blockade iranischer Häfen aufgehoben, die Waffenruhe brach am 8. Juli, die Blockade gilt seit dem 14. Juli wieder. Verhandlungen gibt es keine: Vizepräsident Vance traf am 4. Dezember Katar und die Emirate ohne Ergebnis, Iran erklärt, die Meerenge bleibe zu, bis seine Bedingungen erfüllt sind (CBS). Vermittler sind Katar und Pakistan, Oman ist beteiligt; Streitpunkt bleibt der Uranbestand, dessen Ausfuhr Iran ablehnt. Die US-Regierung will Irans Ölexporte bis Ende Dezember versiegen lassen (CIA-Chef Ratcliffe, 5. Dezember; Finanzminister Bessent, 8. Dezember); ob das gelingt, zeigen die Kpler-Zahlen. CENTCOM zählt 170 umgeleitete Schiffe (11. Dezember), sieben wurden außer Gefecht gesetzt, zuletzt am 6. Dezember der Tanker „Fogas“ im Golf von Oman. In Israel regiert seit 10. Dezember Gadi Eisenkot statt Benjamin Netanjahu (Minderheitsregierung, Knesset 58:50): Das nährt die Hoffnung auf Entspannung, ein Friedensschluss ist es nicht. Am Golf wird weiter geschossen: Am 2. Dezember wurde der Flüssiggas-Tanker „Glasgow“ in Hormus getroffen, am 7. Dezember der katarische Q-Max-Tanker „Umm Slal“ vor Khasab (Brand, keine Verletzten); Katar beschuldigt Iran und spricht von einer „gefährlichen Eskalation“. Saudi-Arabien und die Huthis führen offen Krieg: Drohnen trafen am 6. und 9. Dezember zwei Hochhäuser in Riad (13 Verletzte beim zweiten Angriff), die saudische Luftwaffe flog Angriffe auf Sanaa, und die Huthis erklärten am 11. Dezember den Hafen Dschidda zum Ziel. Die Huthis greifen die Stadt Taiz an, rund 140 km von Aden entfernt; die Angriffe wurden bisher zweimal abgewehrt (ISW, 13. Dezember). Trump sagte am 19. November zu Axios: „Ich überstürze keine Entscheidung. Wir sehen, was nach Jahresbeginn passiert.“ Die nächste Weichenstellung kündigt Trump also selbst für „nach Jahresbeginn“ an. Hormus: Tag 290 der Schließung. UKMTO bestätigte in der Woche vom 3. bis 9. Dezember 161 Durchfahrten (70 aus, 91 ein, davon 110 Tanker), rund 80 % unter Vorkriegsniveau; die Zählweise ist neu und nicht mit den 263 Durchfahrten vom 18. November vergleichbar. Das JMIC stuft die Bedrohung weiter als „severe“ ein: Seit dem 1. Dezember wurden vier Tanker in Hormus getroffen, am 13. Dezember brannte erneut ein Tanker in der Meerenge, rund 180 Schiffe warten östlich der Meerenge. Der Oktober war mit rund 30 Angriffen auf Schiffe der schlimmste Monat des Krieges; die IMO zählt 138 bestätigte Angriffe im Nahen Osten seit Kriegsbeginn. AIS-sichtbar fährt kaum noch etwas: straits.live führt die Straße als „geschlossen“, IMF PortWatch zählt an einzelnen Tagen zwei Schiffe gegen 85 vor dem Krieg; viele Tanker fahren mit abgeschaltetem Transponder. Was Regierungen sagen und was gemessen wird, geht auseinander: Der US-Abgeordnete Byron Donalds sagte am 8. November, durch Hormus fließe mehr Öl als vor dem Krieg; PolitiFact bewertete das am 11. November als „Mostly False“. Kpler (vorläufig, sieben Tage bis 11. November) misst 8,26 Mio. Barrel/Tag Rohöl und Produkte, rund 48 % der Vorkriegsmenge von 17,1 Mio.; davon 5,66 Mio. durch die Straße und 2,60 Mio. per Umladung im Golf von Oman. Minen: Iran meldete vom 5. bis 7. Dezember Minentreffer an fünf Tankern; CENTCOM sagt, in den Fahrrinnen sei keine Mine getroffen worden, das JMIC nennt die Meldungen unbestätigt. Unabhängig bestätigt ist keine Minenmeldung. Ein weiteres Beispiel für gesagt gegen gemessen: Das US-Programm NCAGS meldet für die Woche bis 9. Dezember 189 „unterstützte“ Durchfahrten, UKMTO bestätigt 161 und schreibt, frühere Berichte hätten unbestätigte US-Meldungen enthalten. Die Umgehungen. Die saudische East-West-Pipeline läuft, wird aber angegriffen: Am 9. November bestätigte Riad einen Angriff in der Region Medina mit begrenztem Brand, ohne Betriebsunterbrechung; die Huthis beanspruchen weitere Angriffe auf Pumpstationen (12. und 17. November), Schäden unbestätigt. Der Durchsatz liegt laut Berichten bei rund 4 Mio. Barrel/Tag (Riad hatte im Oktober 5,8 genannt), rund 4 % des Weltangebots. Am 26. November traf ein Huthi-Angriff die Raffinerie Jazan an derselben Küste (ein Toter, vorübergehend teilweise stillgelegt); ein Neustart ist nicht bestätigt. Seit dem 13. November ist kein Stillstand der Pipeline bestätigt. Die Pipeline ist die größte Umgehung von Hormus: Fällt sie aus, steigen Heizöl und Diesel binnen Tagen. Rotes Meer: Seit dem 24. August sind keine Angriffe auf Schiffe im Roten Meer gemeldet, der Verkehr liegt rund 18 % unter dem Stand vor dem 22. Juli (UKMTO). Am Boden stehen die Huthis vor Taiz, 140 km von Aden; Aden steht unter Regierungskontrolle, am 12. Dezember tötete eine Drohne auf das Hauptquartier der Küstenwache dort vier Menschen. Einzelne Containerschiffe fahren wieder durch Suez (nicht direkt geprüft), die meisten Reedereien weiter ums Kap, was jede Lieferung um 10 bis 14 Tage verlängert und Bestelltes weiter verspätet. Katar-LNG: Die Beladungen erholen sich leicht, auf etwa die halbe Vorkriegsrate; für einen Teil der Lieferungen gilt Force majeure mindestens bis Ende Dezember. Zwei zerstörte Verflüssigungslinien (17 % der Kapazität) brauchen laut Energieminister rund drei Jahre. Preise. Brent steht bei rund 85 $ (11. Dezember: 85,04 $, minus 5,7 % an einem Tag, tiefster Stand seit Anfang August), nach 97,61 $ am 27. November; Ende Oktober waren es 113 bis 118 $, vor dem Krieg rund 72 $. Den Rückgang treiben die Hoffnung auf Entspannung nach dem Regierungswechsel in Israel und die Erwartung eines Ölüberschusses 2027 (Rystad rechnet mit rund 5 Mio. Barrel/Tag); OPEC+ hat am 29. November die Quoten für 2027 auf Juni vertagt. Der Preis ist kein Lagebericht: Der Ölpreis fällt auf Hoffnung, nicht auf Frieden, denn am Golf werden weiter Schiffe getroffen. Märkte handeln Erwartungen, und für Haushalte heißt das, günstige Momente zu nutzen, ohne die Lage für gelöst zu halten. Preise in Deutschland. Diesel 2,062 €/l, Super E10 1,842 €/l (ADAC, 9. Dezember); Diesel vor dem Krieg 1,722 €/l (Februar-Schnitt). Der ADAC sieht bei Diesel „Luft nach unten“: Er kostet 22 Cent mehr als E10, und Rohöl ist seit Ende November rund 13 % gefallen, Diesel an der Zapfsäule nur gut 1 %. Darin steckt noch die Energiesteuersenkung (14,04 Cent netto, rund 17 Cent brutto): Ohne sie wären es rund 2,23 € für Diesel. Heizöl ist von der Senkung ausgenommen und kostet rund 154 € je 100 Liter (HeizOel24, 14. Dezember; die Portale liegen bis zu 10 € auseinander), rund 25 € unter dem Höchststand vom September (179 €), aber rund 70 % über dem Vorjahr (Destatis: Heizöl im November plus 68,8 %); es folgt dem fallenden Ölpreis. Ländervergleich: Frankreich Gazole 1,972 €/l und SP95-E10 1,899 €/l (14. Dezember, prix-carburants.gouv.fr), Fioul rund 1.570 € je 1.000 Liter (Mitte Dezember); Belgien Diesel-Höchstpreis 2,066 €/l (ab 15. Dezember, Rekord 2,510 € am 28. Oktober), Heizöl 1,194 €/l, beide tiefster Stand seit Juli. Die Inflation lag im November bei 2,6 %, Energie aber 9,6 % über Vorjahr (Heizöl plus 68,8 %), Nahrungsmittel nur 0,8 % (Destatis, 10. Dezember). Wer viel heizt und pendelt, erlebt eine deutlich höhere persönliche Teuerung als der Durchschnittswarenkorb, nicht aus Manipulation der Statistik, sondern weil sie einen Durchschnitt misst. Spritrabatt und Spritpreisdeckel. Die Energiesteuersenkung (Tankrabatt, rund 17 Cent je Liter) läuft am 31. Dezember 2026 aus; eine Verlängerung ist nicht beschlossen. Der Spritpreisdeckel ist beschlossen: Der Bundestag stimmte am 11. Dezember zu, der Bundesrat entscheidet am 18. Dezember. Die Markttransparenzstelle legt werktäglich Höchstpreise für E5, E10 und Diesel fest; die ersten gelten ab 6. Januar um 12 Uhr, zunächst bis Ende März 2027. Der Deckel begrenzt die Aufschläge der Tankstellen, nicht den Preis: Das RWI rechnet mit 10 bis 15 € Ersparnis im Jahr, der ADAC warnt vor zu hohen Erwartungen; die 12-Uhr-Regel fällt weg. Ob der Liter im Januar rund 17 Cent teurer wird, entscheidet der Wegfall des Rabatts, nicht der Deckel; Fachleute rechnen damit, dass Sprit 2027 trotz Deckel wieder teurer werden kann. Beim ersten Mal kamen laut Bundeskartellamt bei Diesel 82,6 % der Senkung an. Diesel, EU und Russland. Elf EU-Staaten geben bis 31. Januar 2027 zusammen 20,5 Mio. Barrel Diesel aus Reserven frei. Deutschland darf seine Pflichtreserve für Öl seit Oktober vorübergehend von 90 auf 82 Tage senken (G7-Beschluss vom 2. Oktober); die Puffer werden dünner. Die EU-Kommission sieht „keine physische Knappheit“, kein Exportverbot, erwägt aber eine Bevorratungspflicht für Kerosin; ihre Überwachungsgruppe erwartet bis 2027 einen engen Dieselmarkt. Der Energieministerrat tagte am 10. Dezember; ein Beschluss zu den Reserven ist nicht belegt. Frankreich gibt von November bis Januar 10 Mio. Barrel Gazole zum Selbstkostenpreis ab; der Anteil der Tankstellen ohne Gazole sank auf 5,4 % (16. November) nach 9,3 % Ende Oktober. Die erste Lücke ist nicht der Rohstoff, sondern die Verteilung: Sie trifft zuerst einzelne Tankstellen. Russland: Das Dieselexportverbot für Produzenten gilt bis 31. Januar 2027, das Kerosinverbot bis 31. März 2027. Die Raffinerieleistung ist laut Rystad etwa halbiert (von rund 5 auf 2,6 bis 2,7 Mio. Barrel/Tag), mehrere Regionen begrenzen den Kraftstoffverkauf; Putin spricht am 10. Dezember von einem „kleinen Kraftstoffmangel“. Hedgefonds haben ihre Wetten auf steigende europäische Dieselpreise auf den niedrigsten Stand seit Kriegsbeginn gekürzt. Der Rhein. Der Pegel Kaub fiel am 7./8. November auf 5 cm, stieg nach Dauerregen bis 224 cm (22. November), fiel am 8. Dezember erneut auf 74 cm und lag am 15. Dezember wieder bei 217 cm. Die Niedrigwasserphase ist vorerst vorbei, der Rhein-Aufschlag beim Heizöl ist weg. Der kriegsbedingte Teil bleibt, und ein Preissprung nach einer Eskalation käme binnen Tagen. Gas und Strom: Der Gaspreis ist gefallen, der Speicher ist weiter gesunken. Die deutschen Gasspeicher sind nur noch zu rund 45 % gefüllt (Bundesnetzagentur, 10. Dezember: 45,6 %; 24. November: 55,3 %), vor einem Jahr waren es 63 %: so leer wie in keinem der letzten zehn Jahre um diese Zeit (das bisherige Minimum lag zu diesem Tag bei 58,5 %, 2021). In rund zwei Wochen sanken sie um zehn Punkte, im milden Dezember zuletzt langsamer; die Frühwarnstufe gilt weiter. EU: rund 58 % (14. Dezember; am 17. November waren es 70,15 % gegenüber 81,89 % im Vorjahr). Der Großhandelspreis TTF fiel auf rund 73 €/MWh (14. Dezember, tiefster Stand seit Ende September; November-Hoch 92,26 € am 12. November), weil die Wettermodelle mild bleiben und mehr Wind weht; vor dem Krieg waren es 30 bis 33 €. Die Bundesnetzagentur nennt die Lage stabil, rechnet aber mit niedrigen Ständen am Winterende. Die Ausspeicherung erreichte bei einer ersten Kältewelle ein Fünfjahreshoch. Der Deutsche Wetterdienst erwartet für Dezember bis Februar einen eher milden Winter, Kälte ist vor allem im Spätwinter möglich; dagegen steht die früheste Störung des Polarwirbels seit Beginn der Messungen (11. November). Bisher war der Dezember mild; für die zweite Januarhälfte zeigen Modelle wiederholt eine Ostlage, ohne klares Signal. Zum Vergleich: Letzten Winter fielen die Speicher von 75 % Anfang November auf 22 % Mitte Februar; dieses Jahr starteten sie bei 61 %. Verläuft der Rest des Winters wie der letzte (63 % Mitte Dezember, 22 % Mitte Februar), wären die deutschen Speicher Mitte Februar fast leer. Das IEA-Szenario (ein Szenario, keine Prognose): EU-Speicher unter 10 % Ende März 2027 bei kaltem Winter und knappem LNG. Ob der Winter reicht, entscheidet das Wetter. Ehrlich formuliert: Ein Versorgungsausfall ist nicht das wahrscheinliche Szenario, ein teurer Winter ist sicher. Zum Januar erhöhen viele Grundversorger: Gas im Schnitt um 11 bis 14 % (Verivox, Enet), einzelne um über 20 %, bei 20.000 kWh rund 270 bis 340 € im Jahr; Strom um 5 bis 8 %, bei 4.000 kWh rund 75 bis 120 €. Die Ankündigungsfrist lief am 20. November ab, es besteht ein Sonderkündigungsrecht. Neuverträge beim Gas kosten rund 14 ct/kWh (Verivox, 14. Dezember): Wechseln lohnt derzeit selten. Die Stromsteuer soll 2027 von 2,05 auf 0,1 Cent je kWh sinken (rund 93 € bei 4.000 kWh); sie steckt im Haushalt 2027; der Bundestag hat am 27. November zugestimmt, der Bundesrat entscheidet am 18. Dezember. Der Netzzuschuss ist seit 3. Dezember in Kraft. Ob die Senkung beim Kunden ankommt, hängt laut Bundesnetzagentur von der Preisklausel im Vertrag ab. Die EU-Kommission prüft eine strategische Gasreserve; fast 50 Mio. Europäer können ihre Wohnung nicht ausreichend heizen. Was ein Haushalt diesen Winter fürs Heizen zahlt, steht in der Abrechnung im Frühjahr 2027. Lebensmittel und Dünger. Der FAO-Lebensmittelpreisindex fiel im November auf 132,0 Punkte (dritter Rückgang in Folge, plus 5,4 % zum Vorjahr; Pflanzenöle plus 20 % zum Vorjahr); der Dezemberwert erscheint Anfang Januar. Weizen liegt an den Börsen rund 10 % unter Vormonat. Dünger bleibt teuer: Harnstoff im Nahen Osten rund 420 bis 425 $/t, Phosphat (DAP) rund 800 $/t, höchster Stand seit Mai 2022. In Deutschland stiegen die Nahrungsmittelpreise im November nur um 0,8 % (Destatis). Im Supermarkt ist der Krieg bisher kaum zu sehen; das Risiko verschiebt sich auf die Ernte 2027. REGIERUNGEN RATEN ZUM VORRAT, SACHLICH BETRACHTET. Großbritannien startete am 22. Oktober die Kampagne „Be Ready“; zehn Tage später maß Worldpanel: Wasser plus 67 %, Konserven plus 37 %, Taschenlampen plus 284 %, Radios plus 92 %, Powerbanks plus 106 %, Kurbelradios teils ausverkauft. Die britische Regierung nennt Wetter, Überschwemmung und Cyberangriffe als Anlass, nicht Iran. Japan rief am 2. November zu mindestens drei Tagen, besser einer Woche Vorrat an Essen, Wasser und mobilen Toiletten auf, ausdrücklich als Alltagsvorsorge. Die Niederlande führen ihre „Denk Vooruit“-Kampagne fort (44 % haben ein Notpaket), Frankreich hat seit 18. November einen nationalen Resilienz-Übungszyklus. Keiner dieser Aufrufe nennt Iran als Anlass. In Deutschland gibt es keinen neuen Aufruf seit Ende Oktober; das BBK empfiehlt unverändert zehn Tage Vorrat, drei Tage als Einstieg, und es gibt keine belegten Hamsterkäufe. Die Aufrufe sind vernünftig und unaufgeregt. Großbritannien zeigt, was passiert, wenn alle gleichzeitig kaufen: kurze Lücken bei einzelnen Artikeln. Wer in Ruhe und Schritt für Schritt vorsorgt, trägt dazu nicht bei. Für Haushalte heißt das: Wer schon vorgesorgt hat, muss nichts nachholen; wer noch nichts hat, fängt mit 72 Stunden an und baut auf zehn Tage aus. Medikamente: Das BfArM nannte die Lage im April „grundsätzlich stabil“; Risiken sind Wirkstoffe aus Indien und China sowie Helium, das Deutschland fast vollständig über Hormus bezieht. Rezepte für Dauermedikation früh einlösen, nicht auf die letzte Packung warten. Offizielle Aussagen und Messwerte: Eine Aussage über Hormus gegen die Messung (Donalds gegen Kpler; 189 von den USA gemeldete gegen 161 von UKMTO bestätigte Durchfahrten), die Minenmeldung Irans gegen CENTCOM, „keine physische Knappheit“ gegen Frankreichs trockene Tankstellen im Oktober, „Lage stabil“ gegen ein Rekordtief im Gasspeicher. Keine dieser Aussagen muss gelogen sein, aber jede beschreibt einen anderen Ausschnitt. Für Haushalte zählt der Ausschnitt, der an der Zapfsäule und in der Heizkostenabrechnung ankommt. Was sich wirklich gebessert hat: Brent auf dem tiefsten Stand seit August, Sprit, Heizöl und Gas günstiger, der DWD erwartet einen eher milden Winter, Rhein wieder gut schiffbar, Frankreich mit weniger trockenen Tankstellen, Katar-LNG langsam mehr, Lebensmittelpreise im Weltmarkt leicht rückläufig. Was sich verschlechtert hat: zwei Flüssiggas-Tanker in Hormus getroffen, offener Krieg zwischen Saudi-Arabien und den Huthis (Angriffe auf Riad, Drohung gegen Dschidda, Huthi-Angriffe auf Taiz), keine Verhandlungen, Gasspeicher so leer wie seit zehn Jahren nicht, Russlands Raffinerien halbiert. Ein Zusammenbruch ist nicht das Szenario. Ein teurer Winter mit regionalen Engpässen ist es. Menschliche Ebene. Das größte Risiko ist nicht Unwissen, sondern Lähmung: Die meisten kennen die Lage grob und tun trotzdem nichts, weil Ablenkung bequemer ist als Handeln. Wer eine einzige konkrete Sache erledigt (Tank, Vorrat, Dauermedikament, Strom- oder Gastarif, Nachbargespräch), steht besser da als jemand, der alles weiß und nichts tut. Die Abhängigkeit von Lieferketten ist strukturell, nicht persönliches Versagen; niemand kann sich in einer arbeitsteiligen Gesellschaft individuell herauslösen. Deshalb ist die tragfähige Antwort Vorbereitung plus lokale Bindung: Wer allein vorsorgt, ist schlechter dran als drei Haushalte, die sich abstimmen. Ein einziges Gespräch klärt, wer einen Kaminofen hat, wer Notstrom, wer ein Auto, wer für wen einkaufen kann und wer bei Stromausfall Hilfe braucht (Pflege, Sauerstoffgerät, Kühlkette für Medikamente). Das kostet nichts und ist mehr wert als das dritte Konservenregal. UNSERE EINSCHÄTZUNG: Planen Sie 2027 mit teurer Energie. Der Ölpreis fällt auf Hoffnung, nicht auf Frieden: Am Golf werden weiter Schiffe getroffen, der Krieg greift auf Saudi-Arabien über. Das größere Risiko für diesen Winter ist jetzt wieder das Gas: Die Speicher sind so leer wie in keinem der letzten zehn Jahre um diese Zeit, und der Dezember war bisher mild; Frost im Januar würde sie schnell leeren. Fällt die saudische Pipeline nach Yanbu aus, steigen Heizöl und Diesel binnen Tagen. DREI ZEITHORIZONTE: KURZFRISTIG (jetzt bis Anfang Januar): Heizöl liegt bei rund 154 € je 100 Liter, rund 25 € unter dem Höchststand vom September; der Rhein ist wieder gut schiffbar. Wer bis zum Frühjahr noch eine Teilmenge braucht, bestellt jetzt, wo Brent so billig ist wie seit August nicht; den ganzen Jahresbedarf auf einmal nicht, denn der Preis liegt rund 70 % über dem Vorjahr. Tanken: vor dem 31. Dezember volltanken, danach fällt der Rabatt (rund 17 Cent je Liter) weg; Diesel 2,06 €, E10 1,84 €; halbvoll bleibt die Reserve-Grenze, Engpässe treffen zuerst einzelne Stationen. Der Spritpreisdeckel ab 6. Januar begrenzt Aufschläge, nicht den Preis. Strom und Gas: Preiserhöhungsschreiben prüfen, Sonderkündigungsrecht nutzen, Tarife vergleichen; Neuverträge beim Gas (rund 14 ct/kWh) sind derzeit selten billiger. Den Abschlag nicht senken, nur weil der Großhandel gefallen ist. Grundvorrat für 72 Stunden, Dauermedikation, Bestellungen mit langem Seeweg früh aufgeben. Termine: 18. Dezember Bundesrat (Stromsteuer, Spritpreisdeckel), 31. Dezember Tankrabatt endet, 1. Januar neue Tarife, Stromsteuersenkung und CO2-Preis, 6. Januar Spritpreisdeckel, Anfang Januar FAO-Index für Dezember. MITTELFRISTIG (Januar bis März): Zum Jahreswechsel endet der Spritrabatt (rund 17 Cent je Liter), und Gas- und Strompreise steigen bei vielen Grundversorgern; der Spritpreisdeckel ab 6. Januar begrenzt nur die Aufschläge der Tankstellen. Zum Winterende werden die Speicher sehr leer sein, bei langer Kälte drohen Preisspitzen. Bei Frost länger als eine Woche: einen Raum warm halten können, den Tank nicht unter halb fallen lassen. Notfall-Wärme für lokale Ausfälle: warme Kleidung und Decken für alle, ein Raum, der sich klein heizen lässt, keine Gasheizer oder Grills in Innenräumen. Vorrat in Ruhe auf zehn Tage ausbauen (72 Stunden als Einstieg, zehn Tage als Ziel, BBK). Die Grundausstattung laut BBK und britischem „Be Ready“: Trinkwasser (2 l pro Person und Tag), Essen ohne Kochen und Kühlung, Radio mit Batterie, Taschenlampe, Medikamente, Powerbank und Bargeld. Politik: Trump will „nach Jahresbeginn“ entscheiden; das russische Dieselexportverbot und die EU-Dieselfreigabe enden am 31. Januar 2027. LANGFRISTIG (2027 und darüber hinaus): Katars beschädigte LNG-Anlagen brauchen rund drei Jahre, die Gasspeicher kommen frühestens 2027/28 auf Normalniveau. Die Ernte 2027 trägt teuren Dünger. Der Rhein schwankt zwischen Extremen (5 cm und 224 cm im selben Monat), also Heizöl im Frühjahr kaufen, nicht im Herbst. Heizungs- und Mobilitätsentscheidungen mit Gas um 70 bis 90 €/MWh durchrechnen, nicht mit den 30 € von vor dem Krieg.
-
-Nutzerprofil:
-- Heizung: ${pfA.pfq1 || 'unbekannt'}
-- Fahrzeug: ${pfA.pfq2 || 'unbekannt'}
-- Medikamente: ${pfA.pfq3 || 'unbekannt'}
-- Haushalt: ${pfA.pfq4 || 'unbekannt'}
-- Beruf: ${pfA.pfq5 || 'unbekannt'}
-
-Erstelle genau 5 personalisierte Handlungsprioritäten. Antworte NUR als JSON-Array ohne Markdown-Backticks.
-
-Format:
-[
-  {"rang":1,"dringlichkeit":"sofort","titel":"...","massnahme":"..."},
-  {"rang":2,"dringlichkeit":"diese Woche","titel":"...","massnahme":"..."}
-]
-
-Regeln:
-- dringlichkeit: nur "sofort", "diese Woche" oder "diesen Monat"
-- massnahme: 2–3 konkrete Sätze, Sie-Form, keine Allgemeinplätze
-- Strikt auf das Profil zuschneiden: AdBlue nur bei Diesel ab 2014, Insulin nur bei Diabetiker, etc.`;
-
-    try {
-      const res = await fetch('/api/claude', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 1000,
-          messages: [{ role: 'user', content: prompt }]
-        })
-      });
-
-      const data = await res.json();
-      const raw = (data.content || []).map(b => b.text || '').join('').trim();
-      const prios = JSON.parse(raw.replace(/```json|```/g, '').trim());
-      pfRender(prios);
-    } catch (e) {
-      document.getElementById('pf-loading').style.display = 'none';
-      document.getElementById('pf-error').style.display = 'block';
-      document.getElementById('pf-error').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  function antworten(f) { return f.optionen.filter(function (o) { return hat(profil, f.id, o[0]); }).map(function (o) { return o[1]; }).join(', '); }
+  function karte(s) {
+    var li = el('li', 'pf-karte');
+    li.appendChild(el('span', 'pf-frist' + (s.eilig ? ' pf-frist-eilig' : ''), s.frist));
+    li.appendChild(el('h4', '', s.titel)); li.appendChild(el('p', '', s.text));
+    var q = el('p', 'pf-quelle'), a = el('a', '', s.quelle.name); a.href = s.quelle.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    q.appendChild(a); li.appendChild(q); return li;
+  }
+  function auswerten() {
+    var tag = heute();
+    ergebnis = SCHRITTE.filter(function (s) { return (!s.bis || tag <= s.bis) && (!s.ab || tag >= s.ab) && s.wenn(profil); })
+      .sort(function (a, b) { return a.rang - b.rang; })
+      .map(function (s) { return { frist: s.frist, eilig: s.eilig, titel: wert(s.titel), text: wert(s.text), quelle: s.quelle }; });
+    var oben = ergebnis.slice(0, 5), rest = ergebnis.slice(5);
+    $('pf-liste').textContent = ''; $('pf-liste2').textContent = '';
+    oben.forEach(function (s) { $('pf-liste').appendChild(karte(s)); });
+    rest.forEach(function (s) { $('pf-liste2').appendChild(karte(s)); });
+    $('pf-mehr').hidden = !rest.length; $('pf-mehr').open = false;
+    $('pf-mehr').querySelector('summary').textContent = rest.length === 1 ? 'Ein weiterer Schritt, wenn Sie Zeit haben' : rest.length + ' weitere Schritte, wenn Sie Zeit haben';
+    var ul = $('pf-weg').querySelector('ul'); ul.textContent = '';
+    BEISEITE.filter(function (b) { return b.wenn(profil); }).forEach(function (b) { ul.appendChild(el('li', '', b.text)); });
+    $('pf-profil').textContent = 'Fangen Sie oben an. Eine erledigte Sache hilft mehr als fünf geplante.';
+    $('pf-mail').href = 'mailto:?subject=' + encodeURIComponent('Meine nächsten Schritte (Stand 29. Dezember 2026)') + '&body=' + encodeURIComponent(alsText(oben));
+    form.hidden = true; $('pf-kopf').hidden = true; $('pf-prog').hidden = true; $('pf-ergebnis').hidden = false;
+    $('pf-erg-titel').focus({ preventScroll: true }); inSicht();
+  }
+  function alsText(liste) {
+    return 'Meine nächsten Schritte (Stand 29. Dezember 2026)\n\n' + liste.map(function (s, i) { return (i + 1) + '. ' + s.titel + ' (' + s.frist + ')\n' + s.text; }).join('\n\n') + '\n\nhttps://krise-ki-prompt.vercel.app/';
+  }
+  function promptText() {
+    return 'Ich gebe dir mein Profil und ein Lagebriefing. Hilf mir, das Richtige zuerst zu tun.\n\n' +
+      'MEIN PROFIL\n' + FRAGEN.map(function (f) { return '- ' + f.titel + ' ' + (antworten(f) || 'keine Angabe'); }).join('\n') +
+      '\n\nAUFGABE\n  1. Nenne mir meine fünf wichtigsten Schritte, der dringendste zuerst, jeweils mit Frist, ungefähren Kosten und Begründung aus meinem Profil.\n  2. Sag mir auch, welche Themen mich nicht betreffen.\n' + $('pf-horizonte').textContent.replace(/^\n+|\s+$/g, '') +
+      '\n\nREGELN\nNimm das Briefing als Ausgangslage. Wenn du im Internet suchen kannst, prüfe zuerst Preise und Termine, die Lage kann sich seit dem Stand geändert haben. Sag deutlich, was unsicher ist. Bei Fragen zu Medikamenten verweise mich an Praxis oder Apotheke. Antworte auf Deutsch, in klarer Sprache, ohne Floskeln.\n\nLAGEBRIEFING\n' + $('pf-briefing').textContent.trim() + '\n';
+  }
+  function kopiere(text, knopf) {
+    var alt = knopf.getAttribute('data-alt') || knopf.textContent; knopf.setAttribute('data-alt', alt);
+    function fertig(ok) {
+      knopf.textContent = ok ? 'Kopiert' : 'Kopieren nicht möglich'; $('pf-melden').textContent = knopf.textContent;
+      setTimeout(function () { knopf.textContent = alt; }, 2200);
     }
-  }
-  window.pfGenerate = pfGenerate;
-
-  function pfBadgeClass(d) {
-    if (d === 'sofort') return 'pf-badge-sofort';
-    if (d === 'diese Woche') return 'pf-badge-woche';
-    return 'pf-badge-monat';
+    function ersatz() { // ältere Browser oder fehlende Freigabe
+      var t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } t.remove(); fertig(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { fertig(true); }, ersatz); else ersatz();
   }
 
-  function pfEsc(str) {
-    const d = document.createElement('div');
-    d.textContent = str;
-    return d.innerHTML;
-  }
-
-  function pfRender(prios) {
-    document.getElementById('pf-loading').style.display = 'none';
-    document.getElementById('pf-results-intro').textContent =
-      `Basierend auf Ihrem Profil: ${pfA.pfq4 || ''}, ${pfA.pfq1 || ''}, ${pfA.pfq2 || ''}.`;
-
-    const list = document.getElementById('pf-prio-list');
-    list.innerHTML = '';
-    prios.forEach(p => {
-      const card = document.createElement('div');
-      card.className = 'pf-card';
-      card.innerHTML = `
-        <div class="pf-card-header">
-          <span class="pf-badge ${pfBadgeClass(p.dringlichkeit)}">${pfEsc(p.dringlichkeit)}</span>
-          <span class="pf-card-title">${pfEsc(p.titel)}</span>
-        </div>
-        <div class="pf-card-body">${pfEsc(p.massnahme)}</div>`;
-      list.appendChild(card);
-    });
-    document.getElementById('pf-results').style.display = 'block';
-    document.getElementById('pf-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-    // Build mailto link
-    let mailBody = 'Hormuz-Krise: Meine Prioritaeten\n';
-    mailBody += document.getElementById('pf-results-intro').textContent + '\n\n';
-    prios.forEach((p, i) => {
-      mailBody += (i+1) + '. [' + p.dringlichkeit + '] ' + p.titel + '\n   ' + p.massnahme + '\n\n';
-    });
-    document.getElementById('pf-mail-link').href =
-      'mailto:?subject=' + encodeURIComponent('Hormuz-Krise: Meine Prioritäten') +
-      '&body=' + encodeURIComponent(mailBody);
-  }
-
-  function pfCopy(btn) {
-    const cards = document.querySelectorAll('#pf-prio-list .pf-card');
-    let text = 'Hormuz-Krise: Meine Prioritäten\n';
-    text += document.getElementById('pf-results-intro').textContent + '\n\n';
-    cards.forEach((card, i) => {
-      const badge = card.querySelector('.pf-badge').textContent;
-      const title = card.querySelector('.pf-card-title').textContent;
-      const body = card.querySelector('.pf-card-body').textContent;
-      text += (i+1) + '. [' + badge + '] ' + title + '\n   ' + body + '\n\n';
-    });
-    navigator.clipboard.writeText(text).then(function() {
-      var orig = btn.textContent;
-      btn.textContent = 'Kopiert!';
-      setTimeout(function() { btn.textContent = orig; }, 2000);
-    });
-  }
-  window.pfCopy = pfCopy;
-
-  function pfRestart() {
-    Object.keys(pfA).forEach(k => delete pfA[k]);
-    document.querySelectorAll('.pf-opt').forEach(o => o.classList.remove('pf-selected'));
-    document.querySelectorAll('#prio-finder input').forEach(i => i.checked = false);
-    ['pf-n1','pf-n2','pf-n3','pf-n4','pf-n5'].forEach(id => {
-      document.getElementById(id).disabled = true;
-    });
-    document.getElementById('pf-results').style.display = 'none';
-    document.getElementById('pf-error').style.display = 'none';
-    pfGoTo(0);
-  }
-  window.pfRestart = pfRestart;
+  $('pf-kopie').addEventListener('click', function () { kopiere(alsText(ergebnis), this); });
+  $('pf-prompt').addEventListener('click', function () { kopiere(promptText(), this); });
+  $('pf-druck').addEventListener('click', function () { $('pf-mehr').open = true; window.print(); });
+  $('pf-neu').addEventListener('click', function () { form.reset(); profil = {}; [].forEach.call(form.querySelectorAll('.pf-btn-1'), function (b) { b.disabled = true; }); zeige(0, true); });
+  zeige(0, false);
 })();
 </script>
-
 </section>
+</body>
+</html>

@@ -1,10 +1,18 @@
-# Hormuz-Krise: Was zählt für Ihren Haushalt?
+# Vorsorge-Check: Was zählt jetzt für Ihren Haushalt?
 
-> Persönlicher Vorsorge-Check zur Hormuz-Krise für private Haushalte in Deutschland. Fünf kurze Fragen (Heizung, Fahrzeug, Medikamente, Haushalt, Beruf) ergeben Handlungsempfehlungen für die eigene Situation, geordnet nach Dringlichkeit. Die Lage wird regelmäßig aktualisiert; der Stand steht auf der Seite. Es werden keine Daten gespeichert.
+> Kostenloser Check für private Haushalte in Deutschland zur Energiekrise (Golf, Kuba, Gas, Sprit). Fünf Fragen zu Heizung, Auto, Medikamenten, Haushalt und besonderen Umständen ergeben die nächsten Schritte mit Fristen und nennen Themen, die man beiseitelassen kann. Stand: 29. Dezember 2026.
 
-Die Seite ist eine einzelne Seite in deutscher Sprache. Der Check filtert aus vielen Quellen (IEA, EZB, Bloomberg und unabhängige Analysten) die Empfehlungen, die für die jeweilige Situation zählen. Er berücksichtigt Zusammenhänge wie AdBlue-Engpässe, Medikamenten-Lieferketten, Kerosinmangel und den eigenen Gasvertrag, für Pendler, Mieter mit Gasheizung oder Selbstständige.
+Die Empfehlungen entstehen im Browser aus festen, von Hand gepflegten Regeln. Es wird keine KI aufgerufen, Antworten werden weder übertragen noch gespeichert. Wer möchte, kopiert am Ende sein Profil mit dem aktuellen Lagebriefing und fügt es in eine KI seiner Wahl ein.
+
+## Die Lage in Kürze
+
+- Die USA haben in der Nacht zum 28. Dezember 2026 Kuba angegriffen. Die Energiepreise hat das bisher kaum bewegt.
+- Diesel 2,06 € je Liter, Super E10 1,82 €, Heizöl rund 152 € je 100 Liter, neue Gasverträge rund 13 Cent je Kilowattstunde mit Bonus.
+- Deutsche Gasspeicher zu rund 45 % gefüllt, so wenig wie seit 2011 nicht um diese Zeit.
+- 31. Dezember: Ende des Steuerrabatts auf Sprit. 1. Januar: neue Tarife, niedrigere Stromsteuer. 6. Januar, 12 Uhr: Spritpreisdeckel, vorerst bis 30. April 2027.
 
 ## Die Seite
 
-- [Hormuz-Krise: Was zählt für Ihren Haushalt?](https://krise-ki-prompt.vercel.app/): der Vorsorge-Check mit fünf Fragen und dem persönlichen Aktionsplan
-- [Der Check als eigenständiges Widget](https://krise-ki-prompt.vercel.app/prio-widget.html): dieselben Fragen und dasselbe Lagebriefing ohne Seitenrahmen
+- [Vorsorge-Check](https://krise-ki-prompt.vercel.app/): Check, Lage, Termine, Quellen
+- [Der Check als einzelne Seite](https://krise-ki-prompt.vercel.app/prio-widget.html)
+- [Energielage](https://energie.wertekrise.org/): alle Zahlen und Quellen

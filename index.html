@@ -165,21 +165,41 @@
 
     <script>
       // Lädt den Check aus prio-widget.html, damit er auch einzeln erreichbar bleibt.
-      fetch('/prio-widget.html')
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function (text) {
-          var check = new DOMParser().parseFromString(text, 'text/html').getElementById('prio-finder');
-          document.getElementById('check').appendChild(document.importNode(check, true));
+      // Eine gescheiterte oder hängende Anfrage wird bis zu dreimal wiederholt.
+      (function () {
+        var ziel = document.getElementById('check');
+        function meldung(html) { ziel.innerHTML = '<p class="laden" role="status">' + html + '</p>'; }
+        function hole() {
+          var stopp = new AbortController();
+          var uhr = setTimeout(function () { stopp.abort(); }, 6000);
+          return fetch('/prio-widget.html', { signal: stopp.signal })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+            .then(function (text) {
+              var check = new DOMParser().parseFromString(text, 'text/html').getElementById('prio-finder');
+              if (!check) throw new Error('unvollständig');
+              return check;
+            })
+            .finally(function () { clearTimeout(uhr); });
+        }
+        function zeige(check) {
+          ziel.textContent = '';
+          ziel.appendChild(document.importNode(check, true));
           // Skripte aus geparstem HTML laufen nicht von selbst; Textblöcke (text/plain) bleiben unverändert.
-          document.querySelectorAll('#check script:not([type])').forEach(function (alt) {
+          ziel.querySelectorAll('script:not([type])').forEach(function (alt) {
             var neu = document.createElement('script');
             neu.textContent = alt.textContent;
             alt.replaceWith(neu);
           });
-        })
-        .catch(function () {
-          document.getElementById('check').innerHTML = '<p class="laden">Der Check lädt gerade nicht. Bitte laden Sie die Seite neu oder öffnen Sie ihn <a href="/prio-widget.html">als einzelne Seite</a>.</p>';
-        });
+        }
+        function lade(rest) {
+          hole().then(zeige, function () {
+            if (rest) return setTimeout(function () { lade(rest - 1); }, (4 - rest) * 500);
+            meldung('Der Check lädt gerade nicht. <a href="/">Seite neu laden</a> oder <a href="/prio-widget.html">Check als einzelne Seite öffnen</a>.');
+          });
+        }
+        meldung('Der Check wird geladen …');
+        lade(3);
+      })();
     </script>
 
     <!-- Vercel Web Analytics -->

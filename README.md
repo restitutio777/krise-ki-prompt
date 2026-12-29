@@ -1,3 +1,13 @@
+# krise-ki-prompt (stillgelegt am 29.12.2026)
+
+Diese Seite wird nicht mehr gepflegt. Alle Adressen leiten auf https://wertekrise.org/ weiter
+(`redirects` in `vercel.json`). Lage, Schritte und Prompt-Generator stehen dort, der Haushalts-Check auf
+https://energie.wertekrise.org/.
+
+Rückgängig machen: den Block `redirects` aus `vercel.json` nehmen und die Inhalte aktualisieren.
+
+---
+
 # krise-ki-prompt: Vorsorge-Check
 
 Statische Seite ohne Build. Live: https://krise-ki-prompt.vercel.app (Vercel deployt bei Push auf `main`).
